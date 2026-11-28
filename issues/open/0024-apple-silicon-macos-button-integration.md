@@ -1,9 +1,9 @@
 # Apple Silicon macOS reusable Button integration and qualification
 
-Status: open
+Status: open — bounded Button fixture and synthetic native E2E pass; external AX client and physical input qualification remain pending
 Model: gpt-6-luna
 Created: 2026-10-08
-Updated: 2026-10-13
+Updated: 2026-11-28
 Branch: feat/20261013-macos-catchup
 Parent: [Apple Silicon macOS backend](0006-macos-native-backend.md)\
 Related: [palette and shared dependency handoff](0022-apple-silicon-macos-command-palette-parity.md)

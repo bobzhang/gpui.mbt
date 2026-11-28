@@ -4,6 +4,7 @@
 pub const MAX_GRID_CELLS : Int32 = 4096
 
 ///|
+#derive(Eq)
 pub(all) enum GridLayoutError {
   InvalidTrackCount
   CellLimitExceeded
@@ -11,7 +12,7 @@ pub(all) enum GridLayoutError {
   PlacementExhausted
   DuplicateId
   Numeric(LayoutError)
-} derive(Eq)
+}
 
 ///|
 pub extend GridLayoutError with Eq::{equal, not_equal}
@@ -96,10 +97,11 @@ pub fn GridTreeStyle::with_insets(
 }
 
 ///|
+#derive(Eq)
 pub(all) enum GridColumnPlacement {
   AutoColumns(Int32)
   FullColumns
-} derive(Eq)
+}
 
 ///|
 pub extend GridColumnPlacement with Eq::{equal, not_equal}

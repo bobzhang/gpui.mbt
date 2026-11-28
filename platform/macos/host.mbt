@@ -45,7 +45,13 @@ pub fn Host::stop(self : Host) -> Result[Unit, @diagnostics.FrameworkError] {
     Err(error) => return Err(error)
     Ok(_) => ()
   }
-  status(call(2, 0, 0.0, 0.0, b"", 0), "stop")
+  match status(call(2, 0, 0.0, 0.0, b"", 0), "stop") {
+    Ok(_) => {
+      self.text.val = text_input_owner()
+      Ok(())
+    }
+    Err(error) => Err(error)
+  }
 }
 
 ///|
@@ -116,7 +122,15 @@ pub fn Host::destroy_window(
     Err(error) => return Err(error)
     Ok(_) => ()
   }
-  status(call(8, window.value(), 0.0, 0.0, b"", 0), "destroy_window")
+  match status(call(8, window.value(), 0.0, 0.0, b"", 0), "destroy_window") {
+    Ok(_) => {
+      if self.text.val.armed && self.text.val.window == window.value() {
+        self.text.val = text_input_owner()
+      }
+      Ok(())
+    }
+    Err(error) => Err(error)
+  }
 }
 
 ///|

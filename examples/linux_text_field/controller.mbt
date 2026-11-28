@@ -2,12 +2,13 @@
 /// The display transaction keeps admitted edits pending across Busy. A native
 /// preflight failure restores the last submitted document; the owner then
 /// re-arms its native epoch before accepting another editor event.
+#derive(Eq)
 enum FieldFrameDecision {
   Accepted
   BusyPending
   RecoverPending
   RejectPending
-} derive(Eq)
+}
 
 ///|
 fn classify_field_frame(

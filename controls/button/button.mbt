@@ -1,19 +1,21 @@
 ///|
 /// Errors from constructing the bounded button model.
+#derive(Eq)
 pub(all) enum ButtonError {
   InvalidId
   InvalidBounds
-} derive(Eq)
+}
 
 ///|
 pub extend ButtonError with Eq::{not_equal, equal}
 
 ///|
 /// One observable result of routing an input through a button.
+#derive(Eq)
 pub(all) enum ButtonEffect {
   None
   Activated
-} derive(Eq)
+}
 
 ///|
 pub extend ButtonEffect with Eq::{not_equal, equal}

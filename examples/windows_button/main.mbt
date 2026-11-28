@@ -106,7 +106,7 @@ fn windows_button_session_error_name(
 fn windows_button_is_escape(kind : @platform.EventKind) -> Bool {
   match kind {
     @platform.Input(
-      @primitives.KeyPressed(key=@primitives.Escape, repeat=false, ..)
+      @primitives.KeyPressed(key=@primitives.Escape, repeat=false, ..),
     ) => true
     _ => false
   }

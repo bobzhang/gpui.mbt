@@ -1,6 +1,7 @@
 ///|
 /// Stable semantic roles shared by platform accessibility projections.
 /// Native mappings remain the responsibility of each platform adapter.
+#derive(Eq)
 pub(all) enum AccessibilityRole {
   Window
   Group
@@ -14,7 +15,7 @@ pub(all) enum AccessibilityRole {
   ListItem
   Slider
   ProgressIndicator
-} derive(Eq)
+}
 
 ///|
 pub extend AccessibilityRole with Eq::{not_equal, equal}
@@ -22,15 +23,17 @@ pub extend AccessibilityRole with Eq::{not_equal, equal}
 ///|
 /// The first shared action slice. A platform adapter can request an Invoke;
 /// the model validates it and returns an effect value without running code.
+#derive(Eq)
 pub(all) enum AccessibilityAction {
   Invoke
-} derive(Eq)
+}
 
 ///|
 pub extend AccessibilityAction with Eq::{not_equal, equal}
 
 ///|
 /// Errors from a failed semantic-tree commit or model lifecycle operation.
+#derive(Eq)
 pub(all) enum AccessibilityError {
   OwnerIdentityExhausted
   IdentityExhausted
@@ -55,13 +58,14 @@ pub(all) enum AccessibilityError {
   TooManyActions
   MultipleFocusedNodes
   FocusedNodeDisabled
-} derive(Eq)
+}
 
 ///|
 pub extend AccessibilityError with Eq::{not_equal, equal}
 
 ///|
 /// A typed reason why a requested accessibility action was not accepted.
+#derive(Eq)
 pub(all) enum ActionError {
   ForeignOwner
   StaleNode
@@ -69,7 +73,7 @@ pub(all) enum ActionError {
   Disabled
   Loading
   ModelClosed
-} derive(Eq)
+}
 
 ///|
 pub extend ActionError with Eq::{not_equal, equal}
@@ -81,11 +85,12 @@ pub extend ActionError with Eq::{not_equal, equal}
 /// generations. The model assigns a monotonically increasing generation to
 /// every newly admitted node. IDs are scoped to one model owner and are never
 /// reused after removal, reset, or re-admission.
+#derive(Eq)
 pub struct NodeId {
   priv owner : UInt64
   priv key : UInt64
   priv generation : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend NodeId with Eq::{not_equal, equal}
@@ -103,10 +108,11 @@ pub fn NodeId::key(self : NodeId) -> UInt64 {
 /// are code-unit indices, matching the portable text model; the anchor is where
 /// the selection started and the head is the active end. The committed value is
 /// the committed document text, not a composition preview.
+#derive(Eq)
 pub(all) struct AccessibilityTextSelection {
   anchor : Int32
   head : Int32
-} derive(Eq)
+}
 
 ///|
 pub extend AccessibilityTextSelection with Eq::{not_equal, equal}

@@ -113,7 +113,12 @@ pub fn Host::next_event(
         Ok(value) => value
         Err(error) => return Err(error)
       }
-      match self.park_text_record(kind, number(4).to_int64()) {
+      let epoch = match text_input_epoch(number(1)) {
+        Ok(value) => value
+        Err(_) => 0UL
+      }
+      match
+        self.park_text_record(integer(2), epoch, kind, number(4).to_int64()) {
         Ok(_) => @platform.Wake
         Err(error) => return Err(error)
       }
@@ -136,16 +141,21 @@ pub fn Host::next_event(
 
 ///|
 /// Park one composition record that the ordinary event pump read while a text
-/// session is armed. The record keeps its place in the text stream; the pump
-/// reports a wake so the application can call `next_text_input`.
+/// session is armed. Records from disarmed or older epochs are safely dropped;
+/// active matching records keep their place in the text stream and report a wake.
 fn Host::park_text_record(
   self : Host,
+  window : Int64,
+  epoch : UInt64,
   kind : @primitives.CompositionEvent,
   sequence : Int64,
 ) -> Result[Unit, @diagnostics.FrameworkError] {
   let owner = self.text.val
-  if !owner.armed {
-    return Err(error(@diagnostics.StaleHandle, "next_event"))
+  if !owner.armed ||
+    owner.window != window ||
+    epoch == 0UL ||
+    owner.epoch != epoch {
+    return Ok(())
   }
   let event = match kind {
     @primitives.Start => return Ok(())

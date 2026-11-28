@@ -1,13 +1,14 @@
 ///|
 /// Platform-neutral paint command kinds used by headless scene tests and
 /// renderer backends.
+#derive(Eq)
 pub(all) enum PaintKind {
   Quad
   Paint
   Image
   ClipPush
   ClipPop
-} derive(Eq)
+}
 
 ///|
 pub extend PaintKind with Eq::{not_equal, equal}
@@ -15,6 +16,7 @@ pub extend PaintKind with Eq::{not_equal, equal}
 ///|
 /// A bounded M3 scene foundation. Commands contain only framework values and
 /// never native/GPU handles. Array order is the paint order.
+#derive(Eq)
 pub(all) enum PaintCommand {
   ImageCommand(
     id~ : UInt64,
@@ -22,28 +24,28 @@ pub(all) enum PaintCommand {
     frame_index~ : Int32,
     bounds~ : @primitives.Rect,
     image_bounds~ : @primitives.Rect,
-    opacity~ : Double
+    opacity~ : Double,
   )
   QuadCommand(
     id~ : UInt64,
     bounds~ : @primitives.Rect,
-    color~ : @primitives.Color
+    color~ : @primitives.Color,
   )
   OpacityQuadCommand(
     id~ : UInt64,
     bounds~ : @primitives.Rect,
     color~ : @primitives.Color,
-    opacity~ : Double
+    opacity~ : Double,
   )
   PaintCommand(
     id~ : UInt64,
     shape~ : PaintShape,
     fill~ : PaintFill,
-    opacity~ : Double
+    opacity~ : Double,
   )
   ClipPushCommand(id~ : UInt64, bounds~ : @primitives.Rect)
   ClipPopCommand(id~ : UInt64)
-} derive(Eq)
+}
 
 ///|
 pub extend PaintCommand with Eq::{not_equal, equal}
@@ -115,6 +117,7 @@ pub fn PaintCommand::color(self : PaintCommand) -> @primitives.Color? {
 
 ///|
 /// Snapshot construction errors.
+#derive(Eq)
 pub enum SceneError {
   InvalidScale
   ClipUnderflow
@@ -122,7 +125,7 @@ pub enum SceneError {
   UnclosedClip
   InvalidPaint(PaintError)
   InvalidImage(ImageError)
-} derive(Eq)
+}
 
 ///|
 pub extend SceneError with Eq::{not_equal, equal}

@@ -7,11 +7,12 @@ pub struct Host {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum HostState {
   Running
   Quiescing
   Stopped
-} derive(Eq)
+}
 
 ///|
 pub extend HostState with Eq::{not_equal, equal}
@@ -282,7 +283,7 @@ pub fn Host::create_window(
   let bytes = @utf8.encode(title)
   let id = native_create(self.token, width, height, bytes, bytes.length())
   if id > 0 {
-    Ok(@platform.WindowId::new(Int64::from_int(id)))
+    Ok(@platform.WindowId::new(id.to_int64()))
   } else {
     Err(backend_error(-id, "create_window"))
   }
@@ -654,8 +655,8 @@ fn make_event(
   kind : @platform.EventKind,
 ) -> @platform.Event {
   @platform.Event::new(
-    @platform.WindowId::new(Int64::from_int(buffer[1].to_int())),
-    Int64::from_int(buffer[2].to_int()),
+    @platform.WindowId::new(buffer[1].to_int().to_int64()),
+    buffer[2].to_int().to_int64(),
     buffer[3],
     kind,
   )

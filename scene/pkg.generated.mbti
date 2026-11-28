@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub const SCENE_SNAPSHOT_SCHEMA_VERSION : Int = 1
+pub const SCENE_SNAPSHOT_SCHEMA_VERSION : Int32 = 1
 
 // Errors
 
@@ -29,11 +29,11 @@ pub fn AffineTransform::tx(Self) -> Double
 pub fn AffineTransform::ty(Self) -> Double
 
 pub struct ClipChain {
-  id : Int
+  id : Int32
   // private fields
 }
-pub fn ClipChain::id(Self) -> Int
-pub fn ClipChain::new(Int, Array[@primitives.Rect]) -> Self
+pub fn ClipChain::id(Self) -> Int32
+pub fn ClipChain::new(Int32, Array[@primitives.Rect]) -> Self
 pub fn ClipChain::rects(Self) -> Array[@primitives.Rect]
 
 pub struct CommandSnapshot {
@@ -46,37 +46,41 @@ pub fn CommandSnapshot::commands(Self) -> Array[PaintCommand]
 pub fn CommandSnapshot::scale(Self) -> Double
 pub fn CommandSnapshot::viewport(Self) -> @primitives.Rect
 
+#derive(Eq)
 pub struct ConvexPolygon {
   bounds : @primitives.Rect
   // private fields
-} derive(Eq)
+}
 pub fn ConvexPolygon::bounds(Self) -> @primitives.Rect
 pub fn ConvexPolygon::equal(Self, Self) -> Bool
 pub fn ConvexPolygon::not_equal(Self, Self) -> Bool
 pub fn ConvexPolygon::points(Self) -> Array[@primitives.Point]
 
+#derive(Eq)
 pub(all) enum GradientColorSpace {
   Srgb
   Oklab
-} derive(Eq)
+}
 pub fn GradientColorSpace::equal(Self, Self) -> Bool
 pub fn GradientColorSpace::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub struct ImageData {
   content_identity : String
-  pixel_width : Int
-  pixel_height : Int
-  frame_count : Int
-} derive(Eq)
+  pixel_width : Int32
+  pixel_height : Int32
+  frame_count : Int32
+}
 pub fn ImageData::content_identity(Self) -> String
 pub fn ImageData::equal(Self, Self) -> Bool
 pub fn ImageData::fit_bounds(Self, @primitives.Rect, ImageFit) -> Result[@primitives.Rect, ImageError]
-pub fn ImageData::frame_count(Self) -> Int
-pub fn ImageData::new(String, Int, Int, Int) -> Result[Self, ImageError]
+pub fn ImageData::frame_count(Self) -> Int32
+pub fn ImageData::new(String, Int32, Int32, Int32) -> Result[Self, ImageError]
 pub fn ImageData::not_equal(Self, Self) -> Bool
-pub fn ImageData::pixel_height(Self) -> Int
-pub fn ImageData::pixel_width(Self) -> Int
+pub fn ImageData::pixel_height(Self) -> Int32
+pub fn ImageData::pixel_width(Self) -> Int32
 
+#derive(Eq)
 pub(all) enum ImageError {
   InvalidIdentity
   InvalidDimensions
@@ -86,18 +90,20 @@ pub(all) enum ImageError {
   ConflictingResource
   InvalidGeometry
   InvalidOpacity
-} derive(Eq)
+}
 pub fn ImageError::equal(Self, Self) -> Bool
 pub fn ImageError::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ImageFit {
   Contain
   Cover
   Fill
-} derive(Eq)
+}
 pub fn ImageFit::equal(Self, Self) -> Bool
 pub fn ImageFit::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub struct LinearGradient {
   angle : Double
   start : @primitives.FloatColor
@@ -105,7 +111,7 @@ pub struct LinearGradient {
   end : @primitives.FloatColor
   end_position : Double
   space : GradientColorSpace
-} derive(Eq)
+}
 pub fn LinearGradient::angle(Self) -> Double
 pub fn LinearGradient::canonical_json(Self) -> String
 pub fn LinearGradient::end(Self) -> @primitives.FloatColor
@@ -120,21 +126,22 @@ pub fn LinearGradient::start(Self) -> @primitives.FloatColor
 pub fn LinearGradient::start_position(Self) -> Double
 pub fn LinearGradient::validate(Self) -> Result[Unit, PaintError]
 
+#derive(Eq)
 pub(all) enum PaintCommand {
-  ImageCommand(id~ : UInt64, resource~ : SceneResource, frame_index~ : Int, bounds~ : @primitives.Rect, image_bounds~ : @primitives.Rect, opacity~ : Double)
+  ImageCommand(id~ : UInt64, resource~ : SceneResource, frame_index~ : Int32, bounds~ : @primitives.Rect, image_bounds~ : @primitives.Rect, opacity~ : Double)
   QuadCommand(id~ : UInt64, bounds~ : @primitives.Rect, color~ : @primitives.Color)
   OpacityQuadCommand(id~ : UInt64, bounds~ : @primitives.Rect, color~ : @primitives.Color, opacity~ : Double)
   PaintCommand(id~ : UInt64, shape~ : PaintShape, fill~ : PaintFill, opacity~ : Double)
   ClipPushCommand(id~ : UInt64, bounds~ : @primitives.Rect)
   ClipPopCommand(id~ : UInt64)
-} derive(Eq)
+}
 pub fn PaintCommand::bounds(Self) -> @primitives.Rect?
 pub fn PaintCommand::clip_pop(UInt64) -> Self
 pub fn PaintCommand::clip_push(UInt64, @primitives.Rect) -> Self
 pub fn PaintCommand::color(Self) -> @primitives.Color?
 pub fn PaintCommand::equal(Self, Self) -> Bool
 pub fn PaintCommand::id(Self) -> UInt64
-pub fn PaintCommand::image(UInt64, SceneResource, Int, @primitives.Rect, @primitives.Rect, Double) -> Result[Self, ImageError]
+pub fn PaintCommand::image(UInt64, SceneResource, Int32, @primitives.Rect, @primitives.Rect, Double) -> Result[Self, ImageError]
 pub fn PaintCommand::kind(Self) -> PaintKind
 pub fn PaintCommand::not_equal(Self, Self) -> Bool
 pub fn PaintCommand::opacity(Self) -> Double
@@ -142,6 +149,7 @@ pub fn PaintCommand::paint(UInt64, PaintShape, PaintFill, Double) -> Result[Self
 pub fn PaintCommand::quad(UInt64, @primitives.Rect, @primitives.Color) -> Self
 pub fn PaintCommand::with_opacity(Self, Double) -> Result[Self, PaintError]
 
+#derive(Eq)
 pub(all) enum PaintError {
   InvalidColor
   InvalidGradient
@@ -153,47 +161,50 @@ pub(all) enum PaintError {
   AmbiguousPaint
   UnsupportedTransform
   InvalidRaster
-} derive(Eq)
+}
 pub fn PaintError::equal(Self, Self) -> Bool
 pub fn PaintError::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum PaintFill {
   FloatSolid(@primitives.FloatColor)
   Gradient(LinearGradient)
   Slash(SlashPattern)
-} derive(Eq)
+}
 pub fn PaintFill::equal(Self, Self) -> Bool
 pub fn PaintFill::not_equal(Self, Self) -> Bool
 pub fn PaintFill::sample(Self, @primitives.Point, @primitives.Rect) -> Result[@primitives.FloatColor, PaintError]
 pub fn PaintFill::validate(Self) -> Result[Unit, PaintError]
 
+#derive(Eq)
 pub(all) enum PaintKind {
   Quad
   Paint
   Image
   ClipPush
   ClipPop
-} derive(Eq)
+}
 pub fn PaintKind::equal(Self, Self) -> Bool
 pub fn PaintKind::not_equal(Self, Self) -> Bool
 
 pub struct PaintRasterTile {
-  x : Int
-  y : Int
-  width : Int
-  height : Int
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
   // private fields
 }
-pub fn PaintRasterTile::height(Self) -> Int
-pub fn PaintRasterTile::rgba(Self) -> Array[Int]
-pub fn PaintRasterTile::width(Self) -> Int
-pub fn PaintRasterTile::x(Self) -> Int
-pub fn PaintRasterTile::y(Self) -> Int
+pub fn PaintRasterTile::height(Self) -> Int32
+pub fn PaintRasterTile::rgba(Self) -> Array[Int32]
+pub fn PaintRasterTile::width(Self) -> Int32
+pub fn PaintRasterTile::x(Self) -> Int32
+pub fn PaintRasterTile::y(Self) -> Int32
 
+#derive(Eq)
 pub(all) enum PaintShape {
   RoundedQuad(bounds~ : @primitives.Rect, radius~ : Double)
   Polygon(ConvexPolygon)
-} derive(Eq)
+}
 pub fn PaintShape::bounds(Self) -> @primitives.Rect
 pub fn PaintShape::contains(Self, @primitives.Point) -> Bool
 pub fn PaintShape::convex_polygon(Array[@primitives.Point]) -> Result[Self, PaintError]
@@ -206,8 +217,8 @@ pub fn PaintShape::validate(Self) -> Result[Unit, PaintError]
 pub struct Scene {
   commands : Array[PaintCommand]
 }
-pub fn Scene::command_at(Self, Int) -> PaintCommand?
-pub fn Scene::command_count(Self) -> Int
+pub fn Scene::command_at(Self, Int32) -> PaintCommand?
+pub fn Scene::command_count(Self) -> Int32
 pub fn Scene::command_snapshot(Self, @primitives.Rect, Double) -> Result[CommandSnapshot, SceneError]
 pub fn Scene::commands(Self) -> Array[PaintCommand]
 pub fn Scene::empty() -> Self
@@ -219,17 +230,18 @@ pub struct SceneBuilder {
   // private fields
 }
 pub fn SceneBuilder::border(Self, @primitives.Rect, Double, @primitives.Color) -> Result[Unit, SceneBuilderError]
-pub fn SceneBuilder::clip(Self, Array[@primitives.Rect]) -> Result[Int, SceneBuilderError]
-pub fn SceneBuilder::clip_count(Self) -> Int
-pub fn SceneBuilder::item_count(Self) -> Int
+pub fn SceneBuilder::clip(Self, Array[@primitives.Rect]) -> Result[Int32, SceneBuilderError]
+pub fn SceneBuilder::clip_count(Self) -> Int32
+pub fn SceneBuilder::item_count(Self) -> Int32
 pub fn SceneBuilder::new(@primitives.Rect, Double) -> Result[Self, SceneBuilderError]
 pub fn SceneBuilder::next_item_id(Self) -> UInt64
 pub fn SceneBuilder::push_items(Self, Array[SceneItem]) -> Result[Unit, SceneBuilderError]
 pub fn SceneBuilder::quad(Self, @primitives.Rect, @primitives.Color) -> Result[UInt64, SceneBuilderError]
-pub fn SceneBuilder::reserve_ids(Self, Int) -> Result[UInt64, SceneBuilderError]
+pub fn SceneBuilder::reserve_ids(Self, Int32) -> Result[UInt64, SceneBuilderError]
 pub fn SceneBuilder::snapshot(Self) -> Result[SceneSnapshot, SceneBuilderError]
-pub fn SceneBuilder::text(Self, @primitives.Rect, String, Double, @primitives.Color, TextAlign, TextVerticalAlign, Double, Double, Int?) -> Result[UInt64, SceneBuilderError]
+pub fn SceneBuilder::text(Self, @primitives.Rect, String, Double, @primitives.Color, TextAlign, TextVerticalAlign, Double, Double, Int32?) -> Result[UInt64, SceneBuilderError]
 
+#derive(Eq)
 pub(all) enum SceneBuilderError {
   InvalidScale
   InvalidId
@@ -240,10 +252,11 @@ pub(all) enum SceneBuilderError {
   ClipLimitExceeded
   InvalidMetrics
   Snapshot(SnapshotError)
-} derive(Eq)
+}
 pub fn SceneBuilderError::equal(Self, Self) -> Bool
 pub fn SceneBuilderError::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub enum SceneError {
   InvalidScale
   ClipUnderflow
@@ -251,29 +264,30 @@ pub enum SceneError {
   UnclosedClip
   InvalidPaint(PaintError)
   InvalidImage(ImageError)
-} derive(Eq)
+}
 pub fn SceneError::equal(Self, Self) -> Bool
 pub fn SceneError::not_equal(Self, Self) -> Bool
 
 pub(all) enum SceneItem {
-  ImageItem(id~ : UInt64, resource_id~ : UInt64, frame_index~ : Int, bounds~ : @primitives.Rect, image_bounds~ : @primitives.Rect, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int?)
-  PaintItem(id~ : UInt64, shape~ : PaintShape, fill~ : PaintFill, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int?)
-  QuadItem(id~ : UInt64, bounds~ : @primitives.Rect, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int?)
-  TextItem(id~ : UInt64, bounds~ : @primitives.Rect, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int?)
-  TextRunItem(id~ : UInt64, bounds~ : @primitives.Rect, text_origin~ : @primitives.Point, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int?)
+  ImageItem(id~ : UInt64, resource_id~ : UInt64, frame_index~ : Int32, bounds~ : @primitives.Rect, image_bounds~ : @primitives.Rect, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
+  PaintItem(id~ : UInt64, shape~ : PaintShape, fill~ : PaintFill, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
+  QuadItem(id~ : UInt64, bounds~ : @primitives.Rect, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
+  TextItem(id~ : UInt64, bounds~ : @primitives.Rect, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
+  TextRunItem(id~ : UInt64, bounds~ : @primitives.Rect, text_origin~ : @primitives.Point, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
 }
-pub fn SceneItem::clip_chain_id(Self) -> Int?
+pub fn SceneItem::clip_chain_id(Self) -> Int32?
 pub fn SceneItem::id(Self) -> UInt64
-pub fn SceneItem::image(UInt64, UInt64, Int, @primitives.Rect, @primitives.Rect, AffineTransform, Double, Int?) -> Result[Self, SnapshotError]
-pub fn SceneItem::paint(UInt64, PaintShape, PaintFill, AffineTransform, Double, Int?) -> Result[Self, SnapshotError]
-pub fn SceneItem::quad(UInt64, @primitives.Rect, @primitives.Color, AffineTransform, Double, Int?) -> Result[Self, SnapshotError]
-pub fn SceneItem::text(UInt64, @primitives.Rect, String, Double, @primitives.Color, AffineTransform, Double, Int?) -> Result[Self, SnapshotError]
-pub fn SceneItem::text_run(UInt64, @primitives.Rect, @primitives.Point, String, Double, @primitives.Color, AffineTransform, Double, Int?) -> Result[Self, SnapshotError]
+pub fn SceneItem::image(UInt64, UInt64, Int32, @primitives.Rect, @primitives.Rect, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
+pub fn SceneItem::paint(UInt64, PaintShape, PaintFill, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
+pub fn SceneItem::quad(UInt64, @primitives.Rect, @primitives.Color, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
+pub fn SceneItem::text(UInt64, @primitives.Rect, String, Double, @primitives.Color, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
+pub fn SceneItem::text_run(UInt64, @primitives.Rect, @primitives.Point, String, Double, @primitives.Color, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
 
+#derive(Eq)
 pub struct SceneResource {
   id : UInt64
   // private fields
-} derive(Eq)
+}
 pub fn SceneResource::equal(Self, Self) -> Bool
 pub fn SceneResource::id(Self) -> UInt64
 pub fn SceneResource::image(UInt64, ImageData) -> Self
@@ -282,7 +296,7 @@ pub fn SceneResource::new(UInt64) -> Self
 pub fn SceneResource::not_equal(Self, Self) -> Bool
 
 pub struct SceneSnapshot {
-  schema_version : Int
+  schema_version : Int32
   viewport : @primitives.Rect
   scale : Double
   // private fields
@@ -292,21 +306,22 @@ pub fn SceneSnapshot::clip_chains(Self) -> Array[ClipChain]
 pub fn SceneSnapshot::items(Self) -> Array[SceneItem]
 pub fn SceneSnapshot::legacy_v1_subset(Self) -> Result[Self, SnapshotError]
 pub fn SceneSnapshot::new(@primitives.Rect, Double, Array[SceneResource], Array[ClipChain], Array[SceneItem]) -> Result[Self, SnapshotError]
-pub fn SceneSnapshot::rasterize_item_tile_webgl2_linear(Self, Int) -> Result[PaintRasterTile?, PaintError]
-pub fn SceneSnapshot::rasterize_item_webgl2_linear(Self, Int, @primitives.Rect, Int, Int) -> Result[Array[Int], PaintError]
-pub fn SceneSnapshot::rasterize_paint_run_webgl2_linear(Self, Int, Int) -> Result[PaintRasterTile?, PaintError]
-pub fn SceneSnapshot::rasterize_webgl2_linear(Self, @primitives.Rect, Int, Int, @primitives.FloatColor) -> Result[Array[Int], PaintError]
+pub fn SceneSnapshot::rasterize_item_tile_webgl2_linear(Self, Int32) -> Result[PaintRasterTile?, PaintError]
+pub fn SceneSnapshot::rasterize_item_webgl2_linear(Self, Int32, @primitives.Rect, Int32, Int32) -> Result[Array[Int32], PaintError]
+pub fn SceneSnapshot::rasterize_paint_run_webgl2_linear(Self, Int32, Int32) -> Result[PaintRasterTile?, PaintError]
+pub fn SceneSnapshot::rasterize_webgl2_linear(Self, @primitives.Rect, Int32, Int32, @primitives.FloatColor) -> Result[Array[Int32], PaintError]
 pub fn SceneSnapshot::resources(Self) -> Array[SceneResource]
 pub fn SceneSnapshot::sample_paint(Self, UInt64, @primitives.Point) -> Result[@primitives.FloatColor?, PaintError]
 pub fn SceneSnapshot::scale(Self) -> Double
-pub fn SceneSnapshot::schema_version(Self) -> Int
+pub fn SceneSnapshot::schema_version(Self) -> Int32
 pub fn SceneSnapshot::viewport(Self) -> @primitives.Rect
 
+#derive(Eq)
 pub struct SlashPattern {
   color : @primitives.FloatColor
   width : Double
   interval : Double
-} derive(Eq)
+}
 pub fn SlashPattern::canonical_json(Self) -> String
 pub fn SlashPattern::color(Self) -> @primitives.FloatColor
 pub fn SlashPattern::equal(Self, Self) -> Bool
@@ -319,6 +334,7 @@ pub fn SlashPattern::sample_shader_linear(Self, @primitives.Point, @primitives.R
 pub fn SlashPattern::validate(Self) -> Result[Unit, PaintError]
 pub fn SlashPattern::width(Self) -> Double
 
+#derive(Eq)
 pub enum SnapshotError {
   InvalidScale
   InvalidOpacity
@@ -330,23 +346,25 @@ pub enum SnapshotError {
   InvalidPaint(PaintError)
   UnsupportedPaint
   InvalidImage(ImageError)
-} derive(Eq)
+}
 pub fn SnapshotError::equal(Self, Self) -> Bool
 pub fn SnapshotError::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum TextAlign {
   Left
   Center
   Right
-} derive(Eq)
+}
 pub fn TextAlign::equal(Self, Self) -> Bool
 pub fn TextAlign::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum TextVerticalAlign {
   Top
   Center
   Bottom
-} derive(Eq)
+}
 pub fn TextVerticalAlign::equal(Self, Self) -> Bool
 pub fn TextVerticalAlign::not_equal(Self, Self) -> Bool
 

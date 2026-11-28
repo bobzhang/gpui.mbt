@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/examples/layout_playground"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn preset_ids() -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+type Child
+pub fn Child::equal(Self, Self) -> Bool
+pub fn Child::not_equal(Self, Self) -> Bool
+pub fn Child::to_json(Self) -> @json.Json
+
+#derive(Eq, @json.ToJson)
+type Config
+pub fn Config::equal(Self, Self) -> Bool
+pub fn Config::not_equal(Self, Self) -> Bool
+pub fn Config::to_json(Self) -> @json.Json
+
+pub struct Playground {
+  mut config : Config
+  mut selected : Int32
+}
+pub fn Playground::change(Self, String, Int32, Double) -> Bool
+pub fn Playground::new() -> Self
+pub fn Playground::select(Self, Int32) -> Bool
+pub fn Playground::snapshot(Self) -> String
+
+// Type aliases
+
+// Traits

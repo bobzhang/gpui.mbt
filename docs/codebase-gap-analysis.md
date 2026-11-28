@@ -1,6 +1,6 @@
 # Codebase gap snapshot and foundation-first development
 
-Observed 2026-10-05; gpui.mbt boundaries refreshed 2026-10-06 against merged PR30/PR31 main `73e7082` and the current bounded undo/redo change. Other project pins remain historical audit facts and were not rechecked in this refresh. This is a source-grounded prioritization record, not a claim of runtime compatibility or production readiness.
+Observed 2026-10-05; gpui.mbt boundaries refreshed 2026-11-28 against `main` (v0.10.6 + `text_session` `Insert` + live `MacPaletteTextHost` IME wiring). Earlier project pins remain historical audit facts. This is a source-grounded prioritization record, not a claim of runtime compatibility or production readiness.
 
 ## Development decision
 
@@ -33,11 +33,11 @@ Distinguish source capability present, partial contract, missing implementation,
 
 | Area | Verified current boundary | Foundation work | Later runtime gate |
 | --- | --- | --- | --- |
-| Text editing semantics | Portable UTF-16 document/selection, composition and strict UTF-8 offset conversion exist. Merged PR30/PR31 add a bounded Linux single-line LTR field with directional selection, cursor-stop navigation, clipboard guards and owner freshness/rollback. The current change adds bounded immutable undo/redo with deterministic typing/deletion coalescing and local model/provider coverage; hosted validation is pending. | General editable-control/composition ownership and broader editor history, then multi-cursor and reusable control integration. | Actual compositor-delivered typing, Japanese IME/candidate placement, undo/redo GPU qualification, accessibility and production gates. |
-| Text measurement/rendering | Copied measurement/caret/hit values and Linux PangoFT2 exist. Merged PR30/PR31 paint field text/caret/selection/scroll with a shared origin-aware logical/ink union; declared Weston/llvmpipe injection checks passed at 1x/2x. Logical-resolution grayscale masks remain bounded; unknown/color glyphs reject. | Broader font/scale and renderer qualification, reusable controls, rich text and supported color-glyph behavior. | Native/browser editor behavior, font/scale workloads, accessibility and production gates; injected drawing is not typing evidence. |
-| Input and focus | ElementTree routes pointer and focused key/text events with private copy-safe validated backing arrays. Ubuntu has an opt-in private direct XKB/locale-Compose committed-text ingress with focus/epoch/stale-record guards; it does not advertise public TextInput/IME. Browser committed-text services are separate from a full editor model. | Public native text-input protocol/IME integration, explicit composition ownership and reusable editable-control sequencing. | Actual compositor-delivered field typing, Japanese IME, input-capable desktop focus transitions/lost pairs and accessibility input behavior. |
-| Lists and reusable controls | Flex layout and element lifecycle exist, plus the experimental bounded Linux field. General reusable editor-facing controls and virtualization are incomplete. | Build picker/list and broader text-field behavior from tested primitives, with bounded visible-range work. | Real large-tree/scroll performance and semantic accessibility. |
-| Host services and asynchronous work | Native clipboard/cursor adapters exist on macOS, Ubuntu and Windows, and portable host-service envelopes exist; native desktop dialog/filesystem adapters and complete async endpoint topology do not. | Reuse the existing clipboard/cursor adapters through controls; add dialog/filesystem/execution behavior only for a concrete consumer. Keep parked issue 0016 work distinct from accepted main. | Cross-client permission behavior, native file/dialog flow, lifetime/cancel races and complete host integration. |
+| Text editing semantics | Portable UTF-16 `text/` model, bounded `controls/text_field` (direction-aware selection, cursor-stop navigation, Option/Ctrl word ops, pointer drag & multi-click selection, immutable undo/redo with coalescing), `text_session` (`Preedit`/`Commit`/`Cancel`/`Insert`), and `text_host`/`text_adapter` exist. Command palette picker (`controls/command_palette`) composes `TextField` + `UniformList` + `ElementTree` + `ScrollState` + `GuiBinding`. | Broader multi-line/rich editor history, multi-cursor, exact locale word segmentation, and general editable dialogs. | Real physical keyboard + Japanese IME (`real_ime: NOT_RUN` on macOS/Windows/Linux fixtures), candidate placement across displays, accessibility, and production gates. |
+| Text measurement/rendering | Copied measurement/caret/hit values exist (`platform/linux_text`, `platform/macos_text`, Windows DirectWrite). Bounded single-line grayscale scene text/run items render across Canvas 2D, Metal, D3D11, Wayland/GLES2, and X11. | Broader font/fallback/scale qualification, multi-line & bidi text shaping, and color-glyph support. | Native/browser multi-font workloads, HiDPI fractional-scale proof, and performance budgets. |
+| Input and focus | `ElementTree` routes pointer/focus/tab-group input with opaque `FocusOwner` lineage tokens. macOS (`NSTextInputClient` + `TextInputHost`), Wayland (`text-input-v1`), and Windows (`IMM32`) expose opt-in bounded composition transports; macOS command palette pumps live composition (`--run`/`--e2e`) with synthetic AppKit verification. | Unified multi-window focus/activation ownership, cross-platform physical IME harnesses, and AX text/dialog actions. | Real physical IME input (Kotoeri / IBus-Mozc / MS-IME), focus-loss races, and desktop accessibility trees (AX / AT-SPI / UIA). |
+| Lists and reusable controls | Flex + bounded grid layouts, `UniformList` virtualization, `controls/button`, `controls/text_field`, `controls/command_palette`, `FocusScopeSession`, `DragSession`, and `accessibility/` semantic tree exist. | Broader control catalog (menus, checkboxes, dialogs, scrollbars) built from tested primitives. | Large-tree virtualization benchmarks and full screen-reader accessibility conformance. |
+| Host services and asynchronous work | Native clipboard/cursor adapters exist on macOS, Ubuntu, Windows, and X11; `app.run_window` / `WindowView` drive native hosts; `migration/host_services/` defines bounded capability/grant envelopes; `mcp/` provides stateless MCP JSON-RPC dispatch. | Native desktop dialog/filesystem adapters and browser/native MCP endpoint lifecycle ([0016](../issues/open/0016-mcp-endpoint-lifecycle-conformance.md)). | Cross-client permission checks, native file/dialog flows, sustained lifetime, and release-gate evidence. |
 
 The portable UTF-16 model, immutable composition, strict scalar-boundary offset
 bridge and copied Pango measurement/caret/hit values remain the foundations.
@@ -72,17 +72,7 @@ or IME. The [known hosted-compositor observation](ubuntu.md#known-hosted-composi
 retains a first-attempt Weston exit139 on merged main and a successful retry on
 the unchanged SHA; its cause remains unknown.
 
-Next, qualify this change's hosted undo/redo rendering and the field's actual
-compositor-delivered typing, then define native IME composition/commit/cancel
-and focus-loss ownership and qualify Japanese IME. Use the bounded field in a
-picker/command palette and scalable collections when a concrete consumer is
-ready, checking bounded work and keyboard navigation. Neither direct ingress
-nor drawing completes public IME, accessibility, general editor history,
-multi-cursor or production gates. Return to MZed when a real component can
-migrate, not for each lower-level foundation increment. See
-[issue 0004](../issues/open/0004-platform-rendering-and-native-boundaries.md) and
-[issue 0007](../issues/open/0007-ubuntu-native-backend.md) for implementation scope
-and validation boundaries.
+The portable core/text/layout/element/controls layers now connect through `app.WindowView`, `text_host`/`text_adapter`, and reusable Button, TextField, and CommandPalette slices across macOS, Linux/Wayland/X11, Windows, and Browser samples. Real physical keyboard and IME entry (`real_ime: NOT_RUN`), general multi-line editing, full AX/UIA/AT-SPI platform adapters, and the 12 release gates in [release-gates.json](release-gates.json) remain open. See [the documentation index](README.md), [status](status.md), and the [issue tracker index](../issues/README.md).
 
 ## Why text is a shared dependency
 

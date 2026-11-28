@@ -6,29 +6,31 @@ import {
 }
 
 // Values
-pub let max_actions_per_node : Int
+pub let max_actions_per_node : Int32
 
-pub let max_name_units : Int
+pub let max_name_units : Int32
 
-pub let max_node_count : Int
+pub let max_node_count : Int32
 
-pub let max_snapshot_name_units : Int
+pub let max_snapshot_name_units : Int32
 
-pub let max_snapshot_value_units : Int
+pub let max_snapshot_value_units : Int32
 
-pub let max_tree_depth : Int
+pub let max_tree_depth : Int32
 
-pub let max_value_units : Int
+pub let max_value_units : Int32
 
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum AccessibilityAction {
   Invoke
-} derive(Eq)
+}
 pub fn AccessibilityAction::equal(Self, Self) -> Bool
 pub fn AccessibilityAction::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum AccessibilityError {
   OwnerIdentityExhausted
   IdentityExhausted
@@ -53,7 +55,7 @@ pub(all) enum AccessibilityError {
   TooManyActions
   MultipleFocusedNodes
   FocusedNodeDisabled
-} derive(Eq)
+}
 pub fn AccessibilityError::equal(Self, Self) -> Bool
 pub fn AccessibilityError::not_equal(Self, Self) -> Bool
 
@@ -70,6 +72,7 @@ pub fn AccessibilityModel::resolve_action(Self, ActionRequest) -> Result[ActionI
 pub fn AccessibilityModel::same_owner(Self, Self) -> Bool
 pub fn AccessibilityModel::snapshot(Self) -> AccessibilitySnapshot
 
+#derive(Eq)
 pub(all) enum AccessibilityRole {
   Window
   Group
@@ -83,7 +86,7 @@ pub(all) enum AccessibilityRole {
   ListItem
   Slider
   ProgressIndicator
-} derive(Eq)
+}
 pub fn AccessibilityRole::equal(Self, Self) -> Bool
 pub fn AccessibilityRole::not_equal(Self, Self) -> Bool
 
@@ -94,16 +97,18 @@ pub fn AccessibilitySnapshot::node(Self, NodeId) -> SemanticNode?
 pub fn AccessibilitySnapshot::nodes(Self) -> Array[SemanticNode]
 pub fn AccessibilitySnapshot::revision(Self) -> UInt64
 
+#derive(Eq)
 pub(all) struct AccessibilityTextSelection {
-  anchor : Int
-  head : Int
-} derive(Eq)
-pub fn AccessibilityTextSelection::anchor(Self) -> Int
+  anchor : Int32
+  head : Int32
+}
+pub fn AccessibilityTextSelection::anchor(Self) -> Int32
 pub fn AccessibilityTextSelection::equal(Self, Self) -> Bool
-pub fn AccessibilityTextSelection::head(Self) -> Int
-pub fn AccessibilityTextSelection::new(Int, Int) -> Result[Self, AccessibilityError]
+pub fn AccessibilityTextSelection::head(Self) -> Int32
+pub fn AccessibilityTextSelection::new(Int32, Int32) -> Result[Self, AccessibilityError]
 pub fn AccessibilityTextSelection::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ActionError {
   ForeignOwner
   StaleNode
@@ -111,7 +116,7 @@ pub(all) enum ActionError {
   Disabled
   Loading
   ModelClosed
-} derive(Eq)
+}
 pub fn ActionError::equal(Self, Self) -> Bool
 pub fn ActionError::not_equal(Self, Self) -> Bool
 
@@ -127,9 +132,10 @@ pub struct ActionRequest {
 }
 pub fn ActionRequest::new(NodeId, AccessibilityAction) -> Self
 
+#derive(Eq)
 pub struct NodeId {
   // private fields
-} derive(Eq)
+}
 pub fn NodeId::equal(Self, Self) -> Bool
 pub fn NodeId::key(Self) -> UInt64
 pub fn NodeId::not_equal(Self, Self) -> Bool

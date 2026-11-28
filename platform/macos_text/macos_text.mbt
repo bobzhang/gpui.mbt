@@ -1,6 +1,7 @@
 ///|
 /// Errors from the bounded CoreText measurement and grayscale scene raster
 /// adapter. Text display uses the system sans face to match native rendering.
+#derive(Eq)
 pub enum MacosTextError {
   InvalidFontFamily
   InvalidFontSize
@@ -17,7 +18,7 @@ pub enum MacosTextError {
   BufferTooSmall
   NativeFailure
   InvalidNativeOutput
-} derive(Eq)
+}
 
 ///|
 pub extend MacosTextError with Eq::{not_equal, equal}

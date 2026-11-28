@@ -1,8 +1,9 @@
 ///|
 /// Backend-neutral logical window identity. Tokens are never reused.
+#derive(Eq)
 pub struct WindowId {
   value : Int64
-} derive(Eq)
+}
 
 ///|
 pub fn WindowId::new(value : Int64) -> WindowId {
@@ -85,11 +86,12 @@ pub(open) trait EventSource {
 
 ///|
 /// A rejected push into the common host-to-framework event ingress.
+#derive(Eq)
 pub(all) enum EventIngressError {
   Closed
   InvalidScale
   SequenceExhausted
-} derive(Eq)
+}
 
 ///|
 pub extend EventIngressError with Eq::{not_equal, equal}

@@ -121,7 +121,7 @@ test "field scene order preserves style, copied text and clip geometry" {
       color~,
       transform~,
       opacity=1.0,
-      clip_chain_id=Some(77)
+      clip_chain_id=Some(77),
     ) => {
       assert_true(bounds == field_test_rect(0.0, 0.0, 24.0, 20.0))
       assert_true(text_origin == @primitives.Point::new(0.0, 0.0).unwrap())

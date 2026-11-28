@@ -2,17 +2,19 @@
 /// Bounded metadata for an externally decoded image. The SHA-256 identity names
 /// immutable encoded bytes; hosts verify those bytes and prepare frames before
 /// presentation. No URL, decoder, mutable pixel buffer or native handle is held.
+#derive(Eq)
 pub struct ImageData {
   content_identity : String
   pixel_width : Int32
   pixel_height : Int32
   frame_count : Int32
-} derive(Eq)
+}
 
 ///|
 pub extend ImageData with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum ImageError {
   InvalidIdentity
   InvalidDimensions
@@ -22,7 +24,7 @@ pub(all) enum ImageError {
   ConflictingResource
   InvalidGeometry
   InvalidOpacity
-} derive(Eq)
+}
 
 ///|
 pub extend ImageError with Eq::{not_equal, equal}
@@ -89,11 +91,12 @@ pub fn SceneResource::image_data(self : SceneResource) -> ImageData? {
 }
 
 ///|
+#derive(Eq)
 pub(all) enum ImageFit {
   Contain
   Cover
   Fill
-} derive(Eq)
+}
 
 ///|
 pub extend ImageFit with Eq::{not_equal, equal}

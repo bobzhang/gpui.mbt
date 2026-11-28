@@ -61,14 +61,15 @@ pub fn EventIngress::enqueue(Self, EventKind, Double) -> Result[Event, EventIngr
 pub fn EventIngress::enqueue_wake(Self, Double) -> Result[Bool, EventIngressError]
 pub fn EventIngress::is_closed(Self) -> Bool
 pub fn EventIngress::new(WindowId) -> Self
-pub fn EventIngress::pending_count(Self) -> Int
+pub fn EventIngress::pending_count(Self) -> Int32
 pub impl EventSource for EventIngress
 
+#derive(Eq)
 pub(all) enum EventIngressError {
   Closed
   InvalidScale
   SequenceExhausted
-} derive(Eq)
+}
 pub fn EventIngressError::equal(Self, Self) -> Bool
 pub fn EventIngressError::not_equal(Self, Self) -> Bool
 
@@ -88,9 +89,10 @@ pub(all) enum EventKind {
   ExitRequested
 }
 
+#derive(Eq)
 pub struct WindowId {
   value : Int64
-} derive(Eq)
+}
 pub fn WindowId::equal(Self, Self) -> Bool
 pub fn WindowId::new(Int64) -> Self
 pub fn WindowId::not_equal(Self, Self) -> Bool
@@ -106,7 +108,7 @@ pub(open) trait Backend {
   fn set_title(Self, WindowId, String) -> Result[Unit, @diagnostics.FrameworkError]
   fn set_size(Self, WindowId, Double, Double) -> Result[Unit, @diagnostics.FrameworkError]
   fn window_metrics(Self, WindowId) -> Result[(Double, Double, Double), @diagnostics.FrameworkError]
-  fn next_event(Self, timeout_ms? : Int) -> Result[Event?, @diagnostics.FrameworkError]
+  fn next_event(Self, timeout_ms? : Int32) -> Result[Event?, @diagnostics.FrameworkError]
   fn present(Self, WindowId, @scene.SceneSnapshot) -> Result[Unit, @diagnostics.FrameworkError]
   fn request_close(Self, WindowId) -> Result[Unit, @diagnostics.FrameworkError]
   fn destroy_window(Self, WindowId) -> Result[Unit, @diagnostics.FrameworkError]

@@ -1,11 +1,12 @@
 ///|
+#derive(Eq, ToJson)
 struct Child {
   basis : Double
   grow : Double
   shrink : Double
   minimum : Double
   maximum : Double?
-} derive(Eq, ToJson)
+}
 
 ///|
 pub extend Child with Eq::{equal, not_equal}
@@ -14,6 +15,7 @@ pub extend Child with Eq::{equal, not_equal}
 pub extend Child with ToJson::{to_json}
 
 ///|
+#derive(Eq, ToJson)
 struct Config {
   extent : Double
   cross : Double
@@ -22,7 +24,7 @@ struct Config {
   wrap : Int32
   justify : Int32
   children : Array[Child]
-} derive(Eq, ToJson)
+}
 
 ///|
 pub extend Config with Eq::{equal, not_equal}

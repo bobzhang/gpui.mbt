@@ -1,8 +1,9 @@
 ///|
 /// Errors from a portable scroll viewport update.
+#derive(Eq)
 pub enum ScrollError {
   NonFiniteValue
-} derive(Eq)
+}
 
 ///|
 pub extend ScrollError with Eq::{not_equal, equal}

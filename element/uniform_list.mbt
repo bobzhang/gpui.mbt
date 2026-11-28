@@ -1,5 +1,6 @@
 ///|
 /// Checked failures of the bounded vertical uniform-list surface.
+#derive(Eq)
 pub(all) enum UniformListError {
   InvalidCount
   InvalidIdSpace
@@ -16,7 +17,7 @@ pub(all) enum UniformListError {
   InvalidMeasuredHeight
   GeometryOverflow
   NonUniformVisibleRow(Int32)
-} derive(Eq)
+}
 
 ///|
 pub extend UniformListError with Eq::{not_equal, equal}

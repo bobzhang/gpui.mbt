@@ -1,11 +1,12 @@
 ///|
 /// One-shot row outcomes from actual current tree routes, never pointer-Y math.
+#derive(Eq)
 pub enum UniformListClickOutcome {
   Unchanged
   Pressed(index~ : Int32, id~ : UInt64)
   Cancelled
   Clicked(index~ : Int32, id~ : UInt64)
-} derive(Eq)
+}
 
 ///|
 pub extend UniformListClickOutcome with Eq::{not_equal, equal}

@@ -29,7 +29,7 @@ pub fn PaintCommand::with_opacity(
         frame_index~,
         bounds~,
         image_bounds~,
-        opacity=factor
+        opacity=factor,
       ) =>
         ImageCommand(
           id~,

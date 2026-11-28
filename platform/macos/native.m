@@ -93,13 +93,13 @@ static void emit_composition(GPWindow *w, int code, NSString *text,
       @"text":data}];
     /* Mirror the record on the ordinary event queue as kind 20 so an
      * application that pumps platform events parks it instead of losing it.
-     * The mirror carries the portable sequence in the width slot, so the text
-     * route can drop a parked copy of a record it already read natively. */
+     * The mirror carries the text epoch in x/epoch and the portable sequence
+     * in height, so stale mirrors are dropped cleanly on close/cancel/reopen. */
     if (events.count >= 4096) { overflow = YES; return; }
     [events addObject:@{@"kind":@(20), @"token":@(w.token),
-      @"seq":@(++w.sequence), @"scale":@(w.scale), @"x":@(0.0), @"y":@(0.0),
+      @"seq":@(++w.sequence), @"scale":@(w.scale), @"x":@((double)w.text_epoch), @"y":@(0.0),
       @"mods":@(0), @"code":@(code), @"repeat":@(0),
-      @"width":@((double)cursor), @"height":@((double)sequence), @"text":data}];
+      @"width":@((double)cursor), @"height":@((double)sequence), @"epoch":@(w.text_epoch), @"text":data}];
     return;
   }
   if (events.count >= 4096) { overflow = YES; return; }
@@ -1016,6 +1016,12 @@ static void drop_text_events(GPWindow *w, BOOL other_epochs_only) {
     return !other_epochs_only || [e[@"epoch"] longLongValue] != epoch;
   }];
   [text_events removeObjectsAtIndexes:indices];
+  NSIndexSet *mirror_indices = [events indexesOfObjectsPassingTest:^BOOL(NSDictionary *e, NSUInteger i, BOOL *stop) {
+    (void)i; (void)stop;
+    if ([e[@"kind"] intValue] != 20 || [e[@"token"] longLongValue] != token) return NO;
+    return !other_epochs_only || [e[@"epoch"] longLongValue] != epoch;
+  }];
+  [events removeObjectsAtIndexes:mirror_indices];
 }
 int32_t gpui_macos_text_available_v1(void) { return 1; }
 int32_t gpui_macos_text_session_v1(int32_t op, int64_t token, int64_t epoch,

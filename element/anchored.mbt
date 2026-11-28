@@ -1,6 +1,7 @@
 ///|
 /// The eight perimeter anchors supported by GPUI's anchored element.
 /// Center is deliberately absent: it is not an Anchor in the Rust surface.
+#derive(Eq)
 pub(all) enum Anchor {
   TopLeft
   TopCenter
@@ -10,7 +11,7 @@ pub(all) enum Anchor {
   BottomLeft
   BottomCenter
   BottomRight
-} derive(Eq)
+}
 
 ///|
 pub extend Anchor with Eq::{not_equal, equal}
@@ -18,10 +19,11 @@ pub extend Anchor with Eq::{not_equal, equal}
 ///|
 /// Coordinate mode for an explicitly supplied anchor position. Local is
 /// relative to the anchored element's actual layout origin.
+#derive(Eq)
 pub(all) enum AnchoredPositionMode {
   Local
   Window
-} derive(Eq)
+}
 
 ///|
 pub extend AnchoredPositionMode with Eq::{not_equal, equal}

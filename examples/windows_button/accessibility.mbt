@@ -2,10 +2,11 @@
 /// Opaque export identity for one continuously-present Button fixture node in
 /// one Windows sample session. The source NodeId is retained only in the
 /// session-owned map below.
+#derive(Eq)
 pub struct WindowsButtonAccessibilityId {
   registry_owner : @accessibility.NodeId
   sequence : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend WindowsButtonAccessibilityId with Eq::{not_equal, equal}

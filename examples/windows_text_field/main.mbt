@@ -586,7 +586,7 @@ fn run_window() -> Unit {
                 text~,
                 cursor_utf16~,
                 attributes~,
-                replacement_range~
+                replacement_range~,
               ) =>
                 match
                   windows_update_mark(

@@ -1,7 +1,7 @@
 # 0026: macOS text composition host
 
-Status: bounded implementation / real IME qualification open
-Updated: 2026-10-19
+Status: bounded implementation and live command-palette wiring shipped / real IME qualification open
+Updated: 2026-11-28
 
 ## Goal
 

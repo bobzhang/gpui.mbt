@@ -6,7 +6,7 @@ runtime qualification is complete.
 
 Priority: P1
 Decision date: 2026-10-19
-Related: [GP-01B text host](20261019-gp-01b-text-host-contract.md),
+Related: [GP-01B text host](../done/20261019-gp-01b-text-host-contract.md),
 [0004 platform rendering](0004-platform-rendering-and-native-boundaries.md),
 [0006 macOS](0006-macos-native-backend.md),
 [0007 Ubuntu](0007-ubuntu-native-backend.md),
@@ -63,7 +63,7 @@ post-M3.
 
 Add the optional `text_host.TextInputHost` package, `TextInputState` /
 `TextInputEvent`, and `Capability::TextInputGeometry`. Keep `Backend` unchanged.
-See [the contract](../docs/text-host-contract.md).
+See [the contract](../../docs/text-host-contract.md).
 
 ### GP-02-L / GP-02-W / GP-02-M — per-OS routes
 

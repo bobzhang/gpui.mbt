@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 pub(all) enum BrowserDemoError {
   Stopped
   InvalidViewport
@@ -8,7 +9,7 @@ pub(all) enum BrowserDemoError {
   LayoutFailed
   ElementTreeInvalid
   SceneSnapshotFailed
-} derive(Eq)
+}
 
 ///|
 pub extend BrowserDemoError with Eq::{not_equal, equal}

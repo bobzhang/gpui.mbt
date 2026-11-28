@@ -1,21 +1,23 @@
 ///|
 /// Horizontal alignment used by SceneBuilder text items.
+#derive(Eq)
 pub(all) enum TextAlign {
   Left
   Center
   Right
-} derive(Eq)
+}
 
 ///|
 pub extend TextAlign with Eq::{not_equal, equal}
 
 ///|
 /// Vertical alignment used by SceneBuilder text items.
+#derive(Eq)
 pub(all) enum TextVerticalAlign {
   Top
   Center
   Bottom
-} derive(Eq)
+}
 
 ///|
 pub extend TextVerticalAlign with Eq::{not_equal, equal}
@@ -23,6 +25,7 @@ pub extend TextVerticalAlign with Eq::{not_equal, equal}
 ///|
 /// Errors from deterministic scene assembly. Snapshot validation errors are
 /// preserved so callers can distinguish bad metrics from a bad item.
+#derive(Eq)
 pub(all) enum SceneBuilderError {
   InvalidScale
   InvalidId
@@ -33,7 +36,7 @@ pub(all) enum SceneBuilderError {
   ClipLimitExceeded
   InvalidMetrics
   Snapshot(SnapshotError)
-} derive(Eq)
+}
 
 ///|
 pub extend SceneBuilderError with Eq::{not_equal, equal}

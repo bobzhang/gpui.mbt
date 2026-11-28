@@ -1,11 +1,12 @@
 ///|
 /// Errors from scene-label painting through CoreText measurement.
+#derive(Eq)
 pub(all) enum MacosTextPaintError {
   Text(@macos_text.MacosTextError)
   Scene(@scene.SceneBuilderError)
   UnsupportedText
   InvalidMetrics
-} derive(Eq)
+}
 
 ///|
 pub extend MacosTextPaintError with Eq::{not_equal, equal}

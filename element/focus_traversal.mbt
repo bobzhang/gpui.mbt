@@ -3,10 +3,11 @@
 /// Initialize to Mouse, then apply after_input before dispatching each event.
 /// This value is independent of focus ownership and pure event routing.
 /// Touch and pointer-capture hover exceptions are not modeled here.
+#derive(Eq)
 pub(all) enum InputModality {
   Mouse
   Keyboard
-} derive(Eq)
+}
 
 ///|
 pub extend InputModality with Eq::{not_equal, equal}

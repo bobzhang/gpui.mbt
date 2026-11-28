@@ -253,21 +253,113 @@ fn mac_palette_e2e_advance(
           ),
         )
       }
-      match mac_palette_post_key(host, window, @primitives.Escape) {
+      comparison_frame.val = Some(frame)
+      match host.post_test_composition(window, @primitives.Start) {
+        Err(error) => return Err(error)
+        Ok(_) => ()
+      }
+      match
+        host.post_test_composition(
+          window,
+          @primitives.Update(text="にほん", cursor_utf16=3),
+        ) {
         Ok(_) => Ok(8)
         Err(error) => Err(error)
       }
     }
-    8 if !session.is_open() &&
-      session.actions.val == 1 &&
-      session.background_keys.val == 0 => {
+    8 if session.is_open() && session.palette.field().is_composing() => {
+      if session.palette.field().committed_document().text() != "" ||
+        session.palette.picker().query() != "" {
+        return Err(
+          mac_palette_e2e_failure(
+            "palette_live_preedit", "preedit modified the committed query",
+          ),
+        )
+      }
+      let before = match comparison_frame.val {
+        Some(value) => value
+        None =>
+          return Err(
+            mac_palette_e2e_failure(
+              "palette_live_preedit_pixels", "pre-composition frame was not retained",
+            ),
+          )
+      }
+      if !mac_palette_field_changed(before, frame) {
+        return Err(
+          mac_palette_e2e_failure(
+            "palette_live_preedit_pixels", "live preedit did not change the completed Metal frame",
+          ),
+        )
+      }
       comparison_frame.val = Some(frame)
-      match mac_palette_post_key(host, window, @primitives.Character("z")) {
+      match
+        host.post_test_composition(window, @primitives.Commit(text="open")) {
         Ok(_) => Ok(9)
         Err(error) => Err(error)
       }
     }
-    9 if !session.is_open() &&
+    9 if session.is_open() &&
+      !session.palette.field().is_composing() &&
+      session.palette.picker().query() == "open" => {
+      if session.palette.picker().match_count() != 2 {
+        return Err(
+          mac_palette_e2e_failure(
+            "palette_live_commit", "live composition commit did not filter commands",
+          ),
+        )
+      }
+      let before = match comparison_frame.val {
+        Some(value) => value
+        None =>
+          return Err(
+            mac_palette_e2e_failure(
+              "palette_live_commit_pixels", "preedit frame was not retained",
+            ),
+          )
+      }
+      if !mac_palette_field_changed(before, frame) {
+        return Err(
+          mac_palette_e2e_failure(
+            "palette_live_commit_pixels", "committed text did not update the completed Metal frame",
+          ),
+        )
+      }
+      match host.post_test_composition(window, @primitives.Start) {
+        Err(error) => return Err(error)
+        Ok(_) => ()
+      }
+      match
+        host.post_test_composition(
+          window,
+          @primitives.Update(text="あ", cursor_utf16=1),
+        ) {
+        Ok(_) => Ok(10)
+        Err(error) => Err(error)
+      }
+    }
+    10 if session.is_open() && session.palette.field().is_composing() =>
+      match mac_palette_post_key(host, window, @primitives.Escape) {
+        Ok(_) => Ok(11)
+        Err(error) => Err(error)
+      }
+    11 if session.is_open() &&
+      !session.palette.field().is_composing() &&
+      session.palette.picker().query() == "open" =>
+      match mac_palette_post_key(host, window, @primitives.Escape) {
+        Ok(_) => Ok(12)
+        Err(error) => Err(error)
+      }
+    12 if !session.is_open() &&
+      session.actions.val == 1 &&
+      session.background_keys.val == 0 => {
+      comparison_frame.val = Some(frame)
+      match mac_palette_post_key(host, window, @primitives.Character("z")) {
+        Ok(_) => Ok(13)
+        Err(error) => Err(error)
+      }
+    }
+    13 if !session.is_open() &&
       session.actions.val == 1 &&
       session.background_keys.val == 1 => {
       let before = match comparison_frame.val {
@@ -287,7 +379,7 @@ fn mac_palette_e2e_advance(
         )
       }
       match host.destroy_window(window) {
-        Ok(_) => Ok(10)
+        Ok(_) => Ok(14)
         Err(error) => Err(error)
       }
     }
@@ -350,18 +442,26 @@ fn mac_palette_handle_event(
       }
     @platform.FocusChanged(false) =>
       match session.blur() {
-        Ok(_) => Ok(true)
+        Ok(_) =>
+          match session.sync_text_host(host, window) {
+            Ok(_) => Ok(true)
+            Err(error) => Err(error)
+          }
         Err(error) => Err(error)
       }
     @platform.Input(input) => {
       let background_keys_before = session.background_keys.val
       match session.handle_input(input) {
         Ok(consumed) =>
-          Ok(
-            consumed ||
-            session.is_open() ||
-            session.background_keys.val != background_keys_before,
-          )
+          match session.sync_text_host(host, window) {
+            Err(error) => Err(error)
+            Ok(_) =>
+              Ok(
+                consumed ||
+                session.is_open() ||
+                session.background_keys.val != background_keys_before,
+              )
+          }
         Err(error) => Err(error)
       }
     }
@@ -666,8 +766,15 @@ fn mac_palette_run(
         last_error = Some(error)
         done = true
       }
-      Ok(None) =>
-        if dirty {
+      Ok(None) => {
+        match session.pump_text_host(host) {
+          Err(error) => {
+            last_error = Some(error)
+            done = true
+          }
+          Ok(pumped) => dirty = dirty || pumped
+        }
+        if dirty && !done {
           match
             mac_palette_present(
               host, window, session, e2e, comparison_frame, stage,
@@ -682,6 +789,7 @@ fn mac_palette_run(
             }
           }
         }
+      }
       Ok(Some(event)) =>
         if event.window() == window {
           if event.sequence() <= sequence {
@@ -695,6 +803,7 @@ fn mac_palette_run(
             sequence = event.sequence()
             let kind = event.kind()
             if kind is @platform.Destroyed {
+              session.end_text_host(host)
               done = true
             } else if kind is @platform.CloseRequested {
               match session.blur() {
@@ -702,7 +811,8 @@ fn mac_palette_run(
                   last_error = Some(error)
                   done = true
                 }
-                Ok(_) =>
+                Ok(_) => {
+                  session.end_text_host(host)
                   match host.destroy_window(window) {
                     Ok(_) => ()
                     Err(error) => {
@@ -710,6 +820,7 @@ fn mac_palette_run(
                       done = true
                     }
                   }
+                }
               }
             } else {
               match mac_palette_handle_event(host, window, session, event) {
@@ -718,6 +829,15 @@ fn mac_palette_run(
                   done = true
                 }
                 Ok(repaint) => dirty = dirty || repaint
+              }
+              if !done {
+                match session.pump_text_host(host) {
+                  Err(error) => {
+                    last_error = Some(error)
+                    done = true
+                  }
+                  Ok(pumped) => dirty = dirty || pumped
+                }
               }
               if dirty && !done {
                 match
@@ -745,7 +865,8 @@ fn mac_palette_run(
               last_error = Some(error)
               done = true
             }
-            Ok(_) =>
+            Ok(_) => {
+              session.end_text_host(host)
               match host.destroy_window(window) {
                 Ok(_) => ()
                 Err(error) => {
@@ -753,11 +874,13 @@ fn mac_palette_run(
                   done = true
                 }
               }
+            }
           }
         }
     }
   }
 
+  session.end_text_host(host)
   if !done && e2e {
     return Err(
       mac_palette_e2e_failure(
@@ -767,7 +890,7 @@ fn mac_palette_run(
   }
   match last_error {
     Some(error) => Err(error)
-    None if e2e && stage != 10 =>
+    None if e2e && stage != 14 =>
       Err(
         mac_palette_e2e_failure(
           "palette_native_e2e", "window teardown did not complete after the palette flow",

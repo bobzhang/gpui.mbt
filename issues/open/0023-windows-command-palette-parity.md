@@ -3,7 +3,7 @@
 Status: open — Windows implementation is present in the candidate branch; physical-input and Japanese IME acceptance remain pending\
 Updated: 2026-10-10 (JST)\
 Parent: [0008 Windows backend](0008-windows-native-backend.md)\
-Related: [0020 command-palette milestone](0020-usable-command-palette-integration-milestone.md)
+Related: [0029 command-palette milestone](0029-usable-command-palette-integration-milestone.md)
 
 ## Gap and dependencies
 

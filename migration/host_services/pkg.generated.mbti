@@ -1,0 +1,133 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/migration/host_services"
+
+import {
+  "f4ah6o/gpui/capability",
+  "f4ah6o/gpui/diagnostics",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum CapabilityState {
+  Unavailable
+  Available
+  RequiresUserGesture
+  PermissionRequired
+}
+pub fn CapabilityState::equal(Self, Self) -> Bool
+pub fn CapabilityState::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum Operation {
+  ClipboardReadText
+  ClipboardWriteText
+  FileDialogOpen
+  FileDialogSave
+  FileReadText
+  FileWriteText
+  NotificationShow
+  OpenExternalUrl
+  StorageRead
+  StorageWrite
+  StorageRemove
+  WindowMinimize
+  WindowToggleMaximize
+  WindowClose
+  ApplicationMetadataRead
+  ProcessEnvironmentRead
+  UpdateCheck
+  UpdateInstall
+  LifecycleQuit
+}
+pub fn Operation::equal(Self, Self) -> Bool
+pub fn Operation::label(Self) -> String
+pub fn Operation::not_equal(Self, Self) -> Bool
+pub fn Operation::service(Self) -> Service
+
+pub struct RequestId {
+  value : UInt64
+}
+pub fn RequestId::value(Self) -> UInt64
+
+pub struct ScopeId {
+  value : UInt64
+}
+pub fn ScopeId::value(Self) -> UInt64
+
+#derive(Eq)
+pub(all) enum Service {
+  Clipboard
+  FileDialog
+  FileSystem
+  Notifications
+  Shell
+  PersistentStorage
+  WindowControls
+  Menus
+  ApplicationMetadata
+  ProcessEnvironment
+  Updates
+  Lifecycle
+}
+pub fn Service::equal(Self, Self) -> Bool
+pub fn Service::not_equal(Self, Self) -> Bool
+
+pub struct ServiceBridge {
+  capabilities : Array[ServiceCapability]
+  live_scopes : Array[ScopeId]
+  pending : Array[ServiceRequest]
+  outbound : Array[ServiceRequest]
+  completions : Array[ServiceCompletion]
+  mut next_scope : UInt64
+  mut next_request : UInt64
+  mut closed : Bool
+}
+pub fn ServiceBridge::capability_state(Self, Service) -> CapabilityState
+pub fn ServiceBridge::close(Self) -> Unit
+pub fn ServiceBridge::complete(Self, RequestId, ScopeId, Result[@capability.Value, @diagnostics.FrameworkError]) -> Bool
+pub fn ServiceBridge::completion_count(Self) -> Int32
+pub fn ServiceBridge::destroy_scope(Self, ScopeId) -> Bool
+pub fn ServiceBridge::drain_completions(Self) -> Array[ServiceCompletion]
+pub fn ServiceBridge::is_closed(Self) -> Bool
+pub fn ServiceBridge::new(Array[ServiceCapability]) -> Result[Self, @diagnostics.FrameworkError]
+pub fn ServiceBridge::new_scope(Self) -> Result[ScopeId, @diagnostics.FrameworkError]
+pub fn ServiceBridge::pending_count(Self) -> Int32
+pub fn ServiceBridge::request(Self, ScopeId, Operation, @capability.Value) -> Result[RequestId, @diagnostics.FrameworkError]
+pub fn ServiceBridge::take_requests(Self) -> Array[ServiceRequest]
+
+pub struct ServiceCapability {
+  service : Service
+  state : CapabilityState
+}
+pub fn ServiceCapability::new(Service, CapabilityState) -> Self
+pub fn ServiceCapability::service(Self) -> Service
+pub fn ServiceCapability::state(Self) -> CapabilityState
+
+pub struct ServiceCompletion {
+  id : RequestId
+  scope : ScopeId
+  result : Result[@capability.Value, @diagnostics.FrameworkError]
+}
+pub fn ServiceCompletion::id(Self) -> RequestId
+pub fn ServiceCompletion::result(Self) -> Result[@capability.Value, @diagnostics.FrameworkError]
+pub fn ServiceCompletion::scope(Self) -> ScopeId
+
+pub struct ServiceRequest {
+  id : RequestId
+  scope : ScopeId
+  operation : Operation
+  input : @capability.Value
+}
+pub fn ServiceRequest::canonical_json(Self) -> String
+pub fn ServiceRequest::id(Self) -> RequestId
+pub fn ServiceRequest::input(Self) -> @capability.Value
+pub fn ServiceRequest::operation(Self) -> Operation
+pub fn ServiceRequest::scope(Self) -> ScopeId
+
+// Type aliases
+
+// Traits

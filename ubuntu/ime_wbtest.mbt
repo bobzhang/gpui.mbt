@@ -54,9 +54,9 @@ test "IME preedit converts exact UTF-8 boundaries to UTF-16" {
       Some(
         TextSession(
           target,
-          Preedit(text~, fallback=actual_fallback, cursor_utf16~, styles~)
-        )
-      )
+          Preedit(text~, fallback=actual_fallback, cursor_utf16~, styles~),
+        ),
+      ),
     ) => {
       assert_eq(target.window.value(), 7L)
       assert_eq(target.sequence, 19L)
@@ -88,7 +88,7 @@ test "IME preedit hidden and absent cursor preserve fallback without committing"
     data[17] = hidden
     match ime_test_decode(data, @utf8.encode("x")) {
       Ok(
-        Some(TextSession(_, Preedit(text~, fallback~, cursor_utf16~, styles~)))
+        Some(TextSession(_, Preedit(text~, fallback~, cursor_utf16~, styles~))),
       ) => {
         assert_eq(text, "")
         assert_eq(fallback, "x")

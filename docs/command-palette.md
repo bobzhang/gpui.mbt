@@ -1,6 +1,6 @@
 # Experimental reusable Linux command palette
 
-This is the first bounded application slice for [0020](../issues/open/0020-usable-command-palette-integration-milestone.md). It composes the existing TextField, ElementTree, ScrollState, SceneSnapshot and capability GuiBinding contracts. It is not a production widget library or a new command framework.
+This is the first bounded application slice for [0029](../issues/open/0029-usable-command-palette-integration-milestone.md). It composes the existing TextField, ElementTree, ScrollState, SceneSnapshot and capability GuiBinding contracts. It is not a production widget library or a new command framework.
 
 ## Reusable component boundary
 

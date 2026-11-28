@@ -4,11 +4,12 @@
 // TextComposition, TextField, or their selection/range accessors. The small
 // fixture treats every scalar boundary as a layout cursor stop; it is not a
 // font, grapheme-segmentation implementation, or formal proof.
+#derive(Eq)
 priv struct CompositionReferenceDocument {
   text : String
   anchor : Int32
   head : Int32
-} derive(Eq)
+}
 
 ///|
 priv struct CompositionReferenceEdit {

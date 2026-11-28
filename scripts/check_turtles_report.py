@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit the structure and counts of a turtles schema-3 baseline report.
+"""Audit the structure and counts of a turtles schema-4 baseline report.
 
 This validates that an observation is complete and internally consistent. It
 does not approve its survivors or turn a baseline observation into a release
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 
-EXPECTED_TURTLES_VERSION = "0.4.7"
+EXPECTED_TURTLES_VERSION = "0.5.1"
 EXPECTED_OUTCOMES = {"KILLED", "SURVIVED", "TIMEOUT", "UNVIABLE"}
 EXPECTED_COUNTERS = ("killed", "survived", "timeout", "unviable")
 EXPECTED_OPERATORS = {"comparison", "boolean", "arithmetic", "literal", "condition"}
@@ -40,8 +40,8 @@ def audit_report(
     scope: str = "primitives/",
 ) -> dict[str, Any]:
     _validate_scope(scope)
-    if report.get("schema") != 3:
-        raise ValueError("expected turtles JSON schema 3")
+    if report.get("schema") != 4:
+        raise ValueError("expected turtles JSON schema 4")
     if report.get("turtles_version") != EXPECTED_TURTLES_VERSION:
         raise ValueError(f"expected turtles {EXPECTED_TURTLES_VERSION}")
     if not isinstance(report.get("module"), str) or not report["module"].strip():
@@ -141,7 +141,7 @@ def audit_report(
     ):
         raise ValueError("summary.score does not match killed / viable mutants")
     if report.get("test_scope") != "module":
-        raise ValueError("pinned turtles 0.4.7 baseline must use Moon's complete module test scope")
+        raise ValueError("pinned turtles 0.5.1 baseline must use Moon's complete module test scope")
 
     source_manifest = hashlib.sha256()
     for path, fingerprint in sorted(files.items()):

@@ -1,8 +1,9 @@
 ///|
 /// Invalid configuration for a portable drag gesture.
+#derive(Eq)
 pub enum DragError {
   InvalidThreshold
-} derive(Eq)
+}
 
 ///|
 pub extend DragError with Eq::{not_equal, equal}

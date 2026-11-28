@@ -31,9 +31,9 @@ def valid_report() -> dict:
         for index, (group, outcome) in enumerate(zip(groups, outcomes))
     ]
     return {
-        "schema": 3,
+        "schema": 4,
         "module": "/tmp/turtles/module",
-        "turtles_version": "0.4.7",
+        "turtles_version": "0.5.1",
         "moon_version": "moon 0.10.14",
         "baseline_duration_ms": "200",
         "baseline_check_ms": "80",
@@ -58,7 +58,7 @@ def valid_report() -> dict:
 def valid_ratchet_summary() -> dict:
     return {
         "scope": "primitives/",
-        "turtles_version": "0.4.7",
+        "turtles_version": "0.5.1",
         "target": "moon-default",
         "test_scope": "module",
         "mutation_counts": {
@@ -82,7 +82,7 @@ def valid_ratchet_baseline() -> dict:
         "schema_version": 1,
         "kind": "turtles-mutation-ratchet",
         "scope": "primitives/",
-        "turtles_version": "0.4.7",
+        "turtles_version": "0.5.1",
         "target": "moon-default",
         "test_scope": "module",
         "source": {
@@ -160,8 +160,8 @@ class TurtlesReportAuditTests(unittest.TestCase):
 
     def test_rejects_wrong_schema_summary_and_operator_scope(self) -> None:
         wrong_schema = valid_report()
-        wrong_schema["schema"] = 2
-        with self.assertRaisesRegex(ValueError, "schema 3"):
+        wrong_schema["schema"] = 3
+        with self.assertRaisesRegex(ValueError, "schema 4"):
             checker.audit_report(wrong_schema, "sha")
 
         wrong_counts = valid_report()

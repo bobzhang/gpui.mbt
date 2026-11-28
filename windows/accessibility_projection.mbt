@@ -1,5 +1,6 @@
 ///|
 /// Errors from the transport-free Windows projection registry.
+#derive(Eq)
 pub(all) enum AccessibilityProjectionError {
   ExportIdentityExhausted
   ForeignOwner
@@ -8,7 +9,7 @@ pub(all) enum AccessibilityProjectionError {
   ProjectionClosed
   SourceError(@accessibility.AccessibilityError)
   ActionRejected(@accessibility.ActionError)
-} derive(Eq)
+}
 
 ///|
 pub extend AccessibilityProjectionError with Eq::{not_equal, equal}
@@ -17,10 +18,11 @@ pub extend AccessibilityProjectionError with Eq::{not_equal, equal}
 /// Opaque ID for one node in one Windows projection registry. IDs are stable
 /// while their full source NodeId remains continuously present, and are never
 /// reused by this registry after removal, reset, or re-admission.
+#derive(Eq)
 pub struct AccessibilityExportId {
   priv registry_owner : @accessibility.NodeId
   priv sequence : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend AccessibilityExportId with Eq::{not_equal, equal}

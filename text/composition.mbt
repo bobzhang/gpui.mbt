@@ -1,20 +1,22 @@
 ///|
 /// State of an immutable text-composition value.
+#derive(Eq)
 pub enum CompositionStatus {
   Active
   Committed
   Cancelled
-} derive(Eq)
+}
 
 ///|
 pub extend CompositionStatus with Eq::{not_equal, equal}
 
 ///|
 /// Errors returned by the portable composition value model.
+#derive(Eq)
 pub enum CompositionError {
   NotActive
   InvalidText(TextError)
-} derive(Eq)
+}
 
 ///|
 pub extend CompositionError with Eq::{not_equal, equal}

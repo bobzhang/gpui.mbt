@@ -11,6 +11,7 @@ pub struct Host {
 /// and scale are committed at the last wl_output.done callback; readiness,
 /// binding, and surface-enter state reflect current protocol events. Array
 /// order is ephemeral and is not a persistent output identifier.
+#derive(Eq)
 pub(all) struct OutputInfo {
   is_ready : Bool
   has_geometry : Bool
@@ -24,17 +25,18 @@ pub(all) struct OutputInfo {
   mode_height_px : Int32
   refresh_millihz : Int32
   is_entered : Bool
-} derive(Eq)
+}
 
 ///|
 pub extend OutputInfo with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum HostState {
   Running
   Quiescing
   Stopped
-} derive(Eq)
+}
 
 ///|
 pub extend HostState with Eq::{not_equal, equal}
@@ -327,7 +329,7 @@ pub fn Host::create_window(
   let bytes = @utf8.encode(title)
   let id = native_create(self.token, width, height, bytes, bytes.length())
   if id > 0 {
-    Ok(@platform.WindowId::new(Int64::from_int(id)))
+    Ok(@platform.WindowId::new(id.to_int64()))
   } else {
     Err(backend_error(-id, "create_window"))
   }
@@ -822,8 +824,8 @@ fn make_event(
   kind : @platform.EventKind,
 ) -> @platform.Event {
   @platform.Event::new(
-    @platform.WindowId::new(Int64::from_int(buffer[1].to_int())),
-    Int64::from_int(buffer[2].to_int()),
+    @platform.WindowId::new(buffer[1].to_int().to_int64()),
+    buffer[2].to_int().to_int64(),
     buffer[3],
     kind,
   )

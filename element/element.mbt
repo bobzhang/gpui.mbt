@@ -1,5 +1,6 @@
 ///|
 /// Errors from the platform-neutral element tree foundation.
+#derive(Eq)
 pub enum ElementError {
   DuplicateId
   MissingParent
@@ -28,7 +29,7 @@ pub enum ElementError {
   DuplicatePaintBinding
   PaintFailure(@scene.PaintError)
   ImageFailure(@scene.ImageError)
-} derive(Eq)
+}
 
 ///|
 pub extend ElementError with Eq::{not_equal, equal}
@@ -38,11 +39,12 @@ pub extend ElementError with Eq::{not_equal, equal}
 /// Numeric element IDs alone cannot distinguish a removed owner from a later
 /// tree that reuses its ID. Explicitly focusing the same node again also creates
 /// a new owner, so modal cleanup can preserve a callback's deliberate focus.
+#derive(Eq)
 pub struct FocusOwner {
   priv id : UInt64
   priv lineage : UInt64
   priv acquisition : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend FocusOwner with Eq::{not_equal, equal}
@@ -259,10 +261,11 @@ pub fn DispatchPlan::bubble(self : DispatchPlan) -> Array[UInt64] {
 
 ///|
 /// Event phase for deterministic element-tree dispatch.
+#derive(Eq)
 pub(all) enum EventPhase {
   Capture
   Bubble
-} derive(Eq)
+}
 
 ///|
 pub extend EventPhase with Eq::{not_equal, equal}

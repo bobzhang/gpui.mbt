@@ -2,6 +2,7 @@
 /// Errors from the portable text model. SplitSurrogate marks a UTF-16 offset
 /// inside a supplementary scalar; SplitUtf8 marks a UTF-8 byte offset inside
 /// a scalar.
+#derive(Eq)
 pub enum TextError {
   NegativeOffset
   ReversedRange
@@ -10,17 +11,18 @@ pub enum TextError {
   SplitUtf8
   MalformedUtf16
   LengthOverflow
-} derive(Eq)
+}
 
 ///|
 pub extend TextError with Eq::{not_equal, equal}
 
 ///|
 /// A half-open range measured in UTF-16 code units.
+#derive(Eq)
 pub struct TextRange {
   start : Int32
   end : Int32
-} derive(Eq)
+}
 
 ///|
 pub extend TextRange with Eq::{not_equal, equal}
@@ -59,10 +61,11 @@ pub fn TextRange::length(self : TextRange) -> Int32 {
 /// A directional selection stored as anchor and head UTF-16 offsets.
 /// The endpoints retain their direction; `normalized_range` is for operations
 /// that work with the selected extent.
+#derive(Eq)
 pub struct TextSelection {
   anchor : Int32
   head : Int32
-} derive(Eq)
+}
 
 ///|
 pub extend TextSelection with Eq::{not_equal, equal}

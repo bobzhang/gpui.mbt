@@ -507,3 +507,55 @@ test "closed sessions reject every adapter step" {
   )
   assert_true(end_host_text(session, host, binding) is Err(Closed))
 }
+
+///|
+test "direct commit while idle inserts text and preserves subsequent composition" {
+  let (session, field) = adapter_test_session("")
+  let host = AdapterTestHost::new()
+  let binding = start_host_text(session, host, field.caret_rect().unwrap()).unwrap()
+  host.events.push(
+    adapter_event(1L, binding.epoch(), @text_host.Commit(text="s")),
+  )
+  match
+    receive_host_text(
+      session, host, binding, adapter_test_measure, adapter_test_admit,
+    ) {
+    Ok(Applied(receipt)) => {
+      assert_false(receipt.snapshot().field().is_composing())
+      assert_eq(receipt.snapshot().field().committed_document().text(), "s")
+      match receipt.outcomes()[0] {
+        @text_session.Inserted(_) => ()
+        _ => abort("idle host commit should produce Inserted")
+      }
+    }
+    _ => abort("idle direct commit was not applied")
+  }
+  assert_eq(host.updates.length(), 2)
+  assert_eq(host.updates[1].0.text(), "s")
+  host.events.push(
+    adapter_event(
+      2L,
+      binding.epoch(),
+      @text_host.Preedit(text="にほん", cursor=3),
+    ),
+  )
+  ignore(
+    receive_host_text(
+      session, host, binding, adapter_test_measure, adapter_test_admit,
+    ),
+  )
+  assert_true(session.snapshot().field().is_composing())
+  host.events.push(
+    adapter_event(3L, binding.epoch(), @text_host.Commit(text="語")),
+  )
+  match
+    receive_host_text(
+      session, host, binding, adapter_test_measure, adapter_test_admit,
+    ) {
+    Ok(Applied(receipt)) => {
+      assert_false(receipt.snapshot().field().is_composing())
+      assert_eq(receipt.snapshot().field().committed_document().text(), "s語")
+    }
+    _ => abort("composition commit after direct insert was not applied")
+  }
+}

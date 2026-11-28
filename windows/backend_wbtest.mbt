@@ -241,8 +241,8 @@ test "Win32 event translation keeps logical input and portable key values" {
     decode_event(data)
     is Some(
       @platform.Input(
-        @primitives.PointerButtonPressed(button=@primitives.Secondary, ..)
-      )
+        @primitives.PointerButtonPressed(button=@primitives.Secondary, ..),
+      ),
     ),
   )
   data[0] = 10.0
@@ -456,8 +456,8 @@ test "Win32 committed composition repeat travels through WndProc and decoder" {
     decode_event(repeat_event)
     is Some(
       @platform.Input(
-        @primitives.KeyPressed(key=@primitives.Enter, repeat=true, ..)
-      )
+        @primitives.KeyPressed(key=@primitives.Enter, repeat=true, ..),
+      ),
     ),
   )
 }
@@ -850,7 +850,7 @@ test "Windows D3D11 HWND renders and reads back first frame" {
         (255).to_byte()
       }
     })
-    let renderer_counts_before = FixedArray::make(3, Int64::from_int(0))
+    let renderer_counts_before = FixedArray::make(3, 0L)
     required(
       outcome(
         native_test_renderer_counts(
@@ -873,7 +873,7 @@ test "Windows D3D11 HWND renders and reads back first frame" {
       ),
       1,
     )
-    let renderer_counts_after = FixedArray::make(3, Int64::from_int(0))
+    let renderer_counts_after = FixedArray::make(3, 0L)
     required(
       outcome(
         native_test_renderer_counts(

@@ -17,9 +17,10 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub struct AccessibilityExportId {
   // private fields
-} derive(Eq)
+}
 pub fn AccessibilityExportId::equal(Self, Self) -> Bool
 pub fn AccessibilityExportId::not_equal(Self, Self) -> Bool
 
@@ -32,6 +33,7 @@ pub fn AccessibilityProjection::publish(Self, @accessibility.AccessibilityModel,
 pub fn AccessibilityProjection::resolve_action(Self, AccessibilityExportId, @accessibility.AccessibilityAction) -> Result[@accessibility.ActionIntent, AccessibilityProjectionError]
 pub fn AccessibilityProjection::snapshot(Self) -> Result[AccessibilityProjectionSnapshot, AccessibilityProjectionError]
 
+#derive(Eq)
 pub(all) enum AccessibilityProjectionError {
   ExportIdentityExhausted
   ForeignOwner
@@ -40,7 +42,7 @@ pub(all) enum AccessibilityProjectionError {
   ProjectionClosed
   SourceError(@accessibility.AccessibilityError)
   ActionRejected(@accessibility.ActionError)
-} derive(Eq)
+}
 pub fn AccessibilityProjectionError::equal(Self, Self) -> Bool
 pub fn AccessibilityProjectionError::not_equal(Self, Self) -> Bool
 
@@ -75,19 +77,19 @@ pub struct Host {
   // private fields
 }
 pub fn Host::assert_owner_thread(Self) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::begin_text_session(Self, @platform.WindowId, @text.TextDocument, @primitives.Rect) -> Result[Int, @diagnostics.FrameworkError]
-pub fn Host::cancel_text_session(Self, @platform.WindowId, Int) -> Result[Int, @diagnostics.FrameworkError]
+pub fn Host::begin_text_session(Self, @platform.WindowId, @text.TextDocument, @primitives.Rect) -> Result[Int32, @diagnostics.FrameworkError]
+pub fn Host::cancel_text_session(Self, @platform.WindowId, Int32) -> Result[Int32, @diagnostics.FrameworkError]
 pub fn Host::copy_frame(Self, @platform.WindowId, FixedArray[Byte]) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::create_window(Self, Int, Int, String) -> Result[@platform.WindowId, @diagnostics.FrameworkError]
+pub fn Host::create_window(Self, Int32, Int32, String) -> Result[@platform.WindowId, @diagnostics.FrameworkError]
 pub fn Host::destroy_window(Self, @platform.WindowId) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::direct_keyboard_text_epoch(Self, @platform.WindowId) -> Result[Int, @diagnostics.FrameworkError]
-pub fn Host::dispatch(Self, Int) -> Result[Array[@platform.Event], @diagnostics.FrameworkError]
+pub fn Host::direct_keyboard_text_epoch(Self, @platform.WindowId) -> Result[Int32, @diagnostics.FrameworkError]
+pub fn Host::dispatch(Self, Int32) -> Result[Array[@platform.Event], @diagnostics.FrameworkError]
 pub fn Host::display_snapshot(Self) -> Result[Array[OutputInfo], @diagnostics.FrameworkError]
-pub fn Host::end_text_session(Self, @platform.WindowId, Int) -> Result[Unit, @diagnostics.FrameworkError]
+pub fn Host::end_text_session(Self, @platform.WindowId, Int32) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::finish_text_composition(Self, @platform.WindowId, Bool) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::frame_metrics(Self, @platform.WindowId) -> Result[(Int, Int, Double), @diagnostics.FrameworkError]
-pub fn Host::next_editor_event(Self, timeout_ms? : Int) -> Result[EditorEvent?, @diagnostics.FrameworkError]
-pub fn Host::next_event(Self, timeout_ms? : Int) -> Result[@platform.Event?, @diagnostics.FrameworkError]
+pub fn Host::frame_metrics(Self, @platform.WindowId) -> Result[(Int32, Int32, Double), @diagnostics.FrameworkError]
+pub fn Host::next_editor_event(Self, timeout_ms? : Int32) -> Result[EditorEvent?, @diagnostics.FrameworkError]
+pub fn Host::next_event(Self, timeout_ms? : Int32) -> Result[@platform.Event?, @diagnostics.FrameworkError]
 pub fn Host::post_test_composition(Self, @platform.WindowId, @primitives.CompositionEvent) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::present(Self, @platform.WindowId, @scene.SceneSnapshot) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::read_clipboard(Self) -> Result[String, @diagnostics.FrameworkError]
@@ -98,43 +100,45 @@ pub fn Host::require_capability(Self, @platform.Capability) -> Result[Unit, @dia
 pub fn Host::set_candidate_rect(Self, @platform.WindowId, @primitives.Rect) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::set_cursor(Self, @platform.Cursor) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::set_direct_keyboard_text(Self, @platform.WindowId, Bool) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::set_size(Self, @platform.WindowId, Int, Int) -> Result[Unit, @diagnostics.FrameworkError]
+pub fn Host::set_size(Self, @platform.WindowId, Int32, Int32) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::set_text_composition(Self, @platform.WindowId, Bool) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::set_text_composition_caret(Self, @platform.WindowId, @primitives.Rect) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::set_text_session_panel(Self, @platform.WindowId, Int, Bool) -> Result[Unit, @diagnostics.FrameworkError]
+pub fn Host::set_text_session_panel(Self, @platform.WindowId, Int32, Bool) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::set_title(Self, @platform.WindowId, String) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::start() -> Result[Self, @diagnostics.FrameworkError]
 pub fn Host::state(Self) -> HostState
 pub fn Host::stop(Self) -> Result[Unit, @diagnostics.FrameworkError]
-pub fn Host::update_text_session(Self, @platform.WindowId, Int, @text.TextDocument, @primitives.Rect, external_edit? : Bool) -> Result[Int, @diagnostics.FrameworkError]
+pub fn Host::update_text_session(Self, @platform.WindowId, Int32, @text.TextDocument, @primitives.Rect, external_edit? : Bool) -> Result[Int32, @diagnostics.FrameworkError]
 pub fn Host::wake(Self) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::window_metrics(Self, @platform.WindowId) -> Result[(Double, Double, Double), @diagnostics.FrameworkError]
 pub fn Host::write_clipboard(Self, String) -> Result[Unit, @diagnostics.FrameworkError]
 pub impl @platform.Backend for Host
 pub impl @testing.FrameReadback for Host
 
+#derive(Eq)
 pub(all) enum HostState {
   Running
   Quiescing
   Stopped
-} derive(Eq)
+}
 pub fn HostState::equal(Self, Self) -> Bool
 pub fn HostState::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) struct OutputInfo {
   is_ready : Bool
   has_geometry : Bool
   has_current_mode : Bool
-  scale : Int
-  physical_width_mm : Int
-  physical_height_mm : Int
-  subpixel : Int
-  transform : Int
-  mode_width_px : Int
-  mode_height_px : Int
-  refresh_millihz : Int
+  scale : Int32
+  physical_width_mm : Int32
+  physical_height_mm : Int32
+  subpixel : Int32
+  transform : Int32
+  mode_width_px : Int32
+  mode_height_px : Int32
+  refresh_millihz : Int32
   is_entered : Bool
-} derive(Eq)
+}
 pub fn OutputInfo::equal(Self, Self) -> Bool
 pub fn OutputInfo::not_equal(Self, Self) -> Bool
 
@@ -145,43 +149,43 @@ pub fn TextHostRoute::begin_text_input(Self, @platform.WindowId, UInt64) -> Resu
 pub fn TextHostRoute::cancel_text_input(Self, UInt64) -> Result[UInt64, @diagnostics.FrameworkError]
 pub fn TextHostRoute::end_text_input(Self, UInt64) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn TextHostRoute::new(Host) -> Self
-pub fn TextHostRoute::next_platform_event(Self, timeout_ms? : Int) -> Result[@platform.Event?, @diagnostics.FrameworkError]
-pub fn TextHostRoute::next_text_input(Self, timeout_ms? : Int) -> Result[@text_host.TextInputEvent?, @diagnostics.FrameworkError]
+pub fn TextHostRoute::next_platform_event(Self, timeout_ms? : Int32) -> Result[@platform.Event?, @diagnostics.FrameworkError]
+pub fn TextHostRoute::next_text_input(Self, timeout_ms? : Int32) -> Result[@text_host.TextInputEvent?, @diagnostics.FrameworkError]
 pub fn TextHostRoute::reset(Self) -> Unit
 pub fn TextHostRoute::update_text_input(Self, UInt64, @text_host.TextInputState) -> Result[UInt64, @diagnostics.FrameworkError]
 pub impl @text_host.TextInputHost for TextHostRoute
 
 pub(all) struct TextSessionDeletion {
-  index_bytes : Int
-  length_bytes : Int
+  index_bytes : Int32
+  length_bytes : Int32
 }
 
 pub(all) enum TextSessionEvent {
-  Preedit(text~ : String, fallback~ : String, cursor_utf16~ : Int?, styles~ : Array[TextSessionStyle])
+  Preedit(text~ : String, fallback~ : String, cursor_utf16~ : Int32?, styles~ : Array[TextSessionStyle])
   Commit(text~ : String, deletion~ : TextSessionDeletion?, position~ : TextSessionPosition?)
   Entered
   Left
-  ForwardedPressed(keysym~ : Int, key~ : @primitives.Key?, modifiers~ : @primitives.Modifiers)
-  ForwardedReleased(keysym~ : Int, key~ : @primitives.Key?, modifiers~ : @primitives.Modifiers)
+  ForwardedPressed(keysym~ : Int32, key~ : @primitives.Key?, modifiers~ : @primitives.Modifiers)
+  ForwardedReleased(keysym~ : Int32, key~ : @primitives.Key?, modifiers~ : @primitives.Modifiers)
 }
 
 pub(all) struct TextSessionPosition {
-  cursor_index_bytes : Int
-  anchor_index_bytes : Int
+  cursor_index_bytes : Int32
+  anchor_index_bytes : Int32
 }
 
 pub(all) struct TextSessionStyle {
   range : @text.TextRange
-  style : Int
+  style : Int32
 }
 
 pub(all) struct TextSessionTarget {
   window : @platform.WindowId
   sequence : Int64
-  epoch : Int
+  epoch : Int32
   seat : Int64
-  proxy_generation : Int
-  serial : Int
+  proxy_generation : Int32
+  serial : Int32
 }
 
 // Type aliases

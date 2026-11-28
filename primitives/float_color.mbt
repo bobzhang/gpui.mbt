@@ -1,8 +1,9 @@
 ///|
 /// A floating-point channel that is not finite or lies outside [0, 1].
+#derive(Eq)
 pub enum FloatColorError {
   InvalidChannel
-} derive(Eq)
+}
 
 ///|
 pub extend FloatColorError with Eq::{not_equal, equal}
@@ -12,12 +13,13 @@ pub extend FloatColorError with Eq::{not_equal, equal}
 /// domain. This is distinct from the legacy byte-based sRGB `Color` type.
 /// Channels retain their authored Double values; construction never quantizes
 /// through bytes or applies a display transfer function.
+#derive(Eq)
 pub struct FloatColor {
   red : Double
   green : Double
   blue : Double
   alpha : Double
-} derive(Eq)
+}
 
 ///|
 pub extend FloatColor with Eq::{not_equal, equal}

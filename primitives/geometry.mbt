@@ -3,42 +3,46 @@
 ///
 /// Values are validated at construction. Rectangle containment uses closed
 /// edges; a zero-width or zero-height rectangle is valid.
+#derive(Eq)
 pub enum GeometryError {
   NonFiniteValue
   NegativeExtent
   BoundsOverflow
   BoundsNotRepresentable
-} derive(Eq)
+}
 
 ///|
 pub extend GeometryError with Eq::{not_equal, equal}
 
 ///|
 /// A location in logical coordinates.
+#derive(Eq)
 pub struct Point {
   x : Double
   y : Double
-} derive(Eq)
+}
 
 ///|
 pub extend Point with Eq::{not_equal, equal}
 
 ///|
 /// Non-negative logical width and height.
+#derive(Eq)
 pub struct Size {
   width : Double
   height : Double
-} derive(Eq)
+}
 
 ///|
 pub extend Size with Eq::{not_equal, equal}
 
 ///|
 /// An axis-aligned rectangle described by its top-left point and extent.
+#derive(Eq)
 pub struct Rect {
   origin : Point
   size : Size
-} derive(Eq)
+}
 
 ///|
 pub extend Rect with Eq::{not_equal, equal}

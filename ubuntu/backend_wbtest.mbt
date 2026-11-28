@@ -142,8 +142,8 @@ test "input translation retains logical pointer, scroll, focus and modifiers" {
   match decode_event(buffer) {
     Some(
       @platform.Input(
-        @primitives.PointerButtonPressed(position~, button~, modifiers~)
-      )
+        @primitives.PointerButtonPressed(position~, button~, modifiers~),
+      ),
     ) => {
       assert_eq(position.x(), 12.5)
       assert_eq(position.y(), 8.25)

@@ -1,9 +1,9 @@
 # Apple Silicon macOS command-palette integration and Japanese IME qualification
 
-Status: open — follow-up; implementation and native acceptance pending\
-Updated: 2026-10-09 (JST)\
+Status: open — bounded arm64 command palette and live `MacPaletteTextHost` composition wiring pass synthetic E2E; real Kotoeri IME and AX qualification remain pending\
+Updated: 2026-11-28 (JST)\
 Parent: [0006 macOS backend](0006-macos-native-backend.md)\
-Related: [0020 command-palette milestone](0020-usable-command-palette-integration-milestone.md)
+Related: [0029 command-palette milestone](0029-usable-command-palette-integration-milestone.md)
 
 ## Gap and dependencies
 

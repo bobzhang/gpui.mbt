@@ -20,6 +20,7 @@ pub fn TextHostQueue::begin(Self, @platform.WindowId) -> Result[UInt64, @diagnos
 pub fn TextHostQueue::cancel(Self, UInt64) -> Result[UInt64, @diagnostics.FrameworkError]
 pub fn TextHostQueue::discard_text(Self) -> Unit
 pub fn TextHostQueue::emit(Self, TextInputEventKind) -> Result[Unit, @diagnostics.FrameworkError]
+pub fn TextHostQueue::emit_at(Self, Int64, TextInputEventKind) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn TextHostQueue::end(Self, UInt64) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn TextHostQueue::epoch(Self) -> UInt64
 pub fn TextHostQueue::fail(Self, @diagnostics.ErrorCode) -> Unit
@@ -48,7 +49,7 @@ pub fn TextInputEvent::sequence(Self) -> Int64
 pub fn TextInputEvent::window(Self) -> @platform.WindowId
 
 pub(all) enum TextInputEventKind {
-  Preedit(text~ : String, cursor~ : Int)
+  Preedit(text~ : String, cursor~ : Int32)
   Commit(text~ : String)
   Cancel
   Geometry(caret~ : @primitives.Rect, candidate~ : @primitives.Rect?)
@@ -80,5 +81,5 @@ pub(open) trait TextInputHost {
   fn update_text_input(Self, UInt64, TextInputState) -> Result[UInt64, @diagnostics.FrameworkError]
   fn cancel_text_input(Self, UInt64) -> Result[UInt64, @diagnostics.FrameworkError]
   fn end_text_input(Self, UInt64) -> Result[Unit, @diagnostics.FrameworkError]
-  fn next_text_input(Self, timeout_ms? : Int) -> Result[TextInputEvent?, @diagnostics.FrameworkError]
+  fn next_text_input(Self, timeout_ms? : Int32) -> Result[TextInputEvent?, @diagnostics.FrameworkError]
 }

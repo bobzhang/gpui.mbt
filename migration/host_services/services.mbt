@@ -1,6 +1,7 @@
 ///|
 /// A portable capability family for services supplied by an application host.
 /// Privileged services are absent unless the host explicitly grants them.
+#derive(Eq)
 pub(all) enum Service {
   Clipboard
   FileDialog
@@ -14,18 +15,19 @@ pub(all) enum Service {
   ProcessEnvironment
   Updates
   Lifecycle
-} derive(Eq)
+}
 
 ///|
 pub extend Service with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum CapabilityState {
   Unavailable
   Available
   RequiresUserGesture
   PermissionRequired
-} derive(Eq)
+}
 
 ///|
 pub extend CapabilityState with Eq::{not_equal, equal}
@@ -57,6 +59,7 @@ pub fn ServiceCapability::state(self : ServiceCapability) -> CapabilityState {
 ///|
 /// The migration contract names operations rather than mirroring a host API.
 /// A host adapter must still apply its own allowlist before executing one.
+#derive(Eq)
 pub(all) enum Operation {
   ClipboardReadText
   ClipboardWriteText
@@ -77,7 +80,7 @@ pub(all) enum Operation {
   UpdateCheck
   UpdateInstall
   LifecycleQuit
-} derive(Eq)
+}
 
 ///|
 pub extend Operation with Eq::{not_equal, equal}

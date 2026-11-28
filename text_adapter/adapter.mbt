@@ -188,15 +188,14 @@ pub fn[T : @text_host.TextInputHost] apply_host_text_event(
         admit,
       )
     }
-    @text_host.Commit(text~) =>
-      apply_host_operation(
-        session,
-        host,
-        binding,
-        @text_session.Commit(text),
-        measure,
-        admit,
-      )
+    @text_host.Commit(text~) => {
+      let operation = if snapshot.field().is_composing() {
+        @text_session.Commit(text)
+      } else {
+        @text_session.Insert(text)
+      }
+      apply_host_operation(session, host, binding, operation, measure, admit)
+    }
     @text_host.Cancel =>
       apply_host_operation(
         session,

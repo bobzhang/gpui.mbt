@@ -136,7 +136,7 @@ pub impl @text_host.TextInputHost for Host with fn update_text_input(
   if !owner.armed || epoch != owner.epoch {
     return Err(text_input_error(@diagnostics.StaleHandle, "update_text_input"))
   }
-  match owner.queue.update(epoch, state) {
+  match owner.queue.update(owner.queue.epoch(), state) {
     Ok(_) => ()
     Err(error) => return Err(error)
   }
@@ -216,7 +216,7 @@ pub impl @text_host.TextInputHost for Host with fn cancel_text_input(
         Ok(value) => value
       }
       // The replacement epoch supersedes every queued record of the old one.
-      match owner.queue.cancel(epoch) {
+      match owner.queue.cancel(owner.queue.epoch()) {
         Ok(_) => ()
         Err(error) => return Err(error)
       }
@@ -275,14 +275,23 @@ pub impl @text_host.TextInputHost for Host with fn next_text_input(
   // this route already returned natively, so it is dropped instead of being
   // delivered twice.
   while owner.queue.take_text() is Some(event) {
-    if event.epoch() != owner.epoch {
+    if event.epoch() != owner.queue.epoch() {
       return Ok(None)
     }
     if event.sequence() <= owner.last_sequence {
       continue
     }
     owner.last_sequence = event.sequence()
-    return Ok(Some(event))
+    return Ok(
+      Some(
+        @text_host.TextInputEvent::new(
+          event.window(),
+          event.sequence(),
+          owner.epoch,
+          event.kind(),
+        ),
+      ),
+    )
   }
   let fields = FixedArray::make(6, 0.0)
   let payload = FixedArray::make(65_536, b'\x00')

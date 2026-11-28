@@ -110,17 +110,17 @@ test "v2 keeps the existing non-text decoder behavior" {
         (
           Some(
             @platform.Input(
-              @primitives.PointerButtonPressed(position~, button~, modifiers~)
-            )
+              @primitives.PointerButtonPressed(position~, button~, modifiers~),
+            ),
           ),
           Some(
             @platform.Input(
               @primitives.PointerButtonPressed(
                 position=actual_position,
                 button=actual_button,
-                modifiers=actual_modifiers
-              )
-            )
+                modifiers=actual_modifiers,
+              ),
+            ),
           ),
         ) => {
           assert_eq(actual_position.x(), position.x())
@@ -192,10 +192,10 @@ test "native keys retain shifted characters and shortcut modifiers" {
           @primitives.KeyPressed(
             key=@primitives.Character("A"),
             modifiers~,
-            repeat=false
-          )
-        )
-      )
+            repeat=false,
+          ),
+        ),
+      ),
     ) => assert_true(modifiers.shift() && !modifiers.control())
     _ => fail("shifted character was not preserved")
   }
@@ -211,10 +211,10 @@ test "native keys retain shifted characters and shortcut modifiers" {
           @primitives.KeyPressed(
             key=@primitives.Character("z"),
             modifiers~,
-            repeat=false
-          )
-        )
-      )
+            repeat=false,
+          ),
+        ),
+      ),
     ) => assert_true(modifiers.shift() && modifiers.control())
     _ => fail("shortcut character and modifiers were not preserved")
   }
@@ -320,20 +320,20 @@ test "incremental ingress drains modifiers and preserves key text order" {
       (
         2L,
         @platform.Input(
-          @primitives.KeyPressed(key=@primitives.Character("A"), modifiers~, ..)
+          @primitives.KeyPressed(key=@primitives.Character("A"), modifiers~, ..),
         ),
       ) => assert_true(modifiers.shift())
       (3L, @platform.Input(@primitives.TextInput(text="A"))) => ()
       (
         4L,
         @platform.Input(
-          @primitives.KeyReleased(key=@primitives.Character("A"), ..)
+          @primitives.KeyReleased(key=@primitives.Character("A"), ..),
         ),
       ) => ()
       (
         7L,
         @platform.Input(
-          @primitives.KeyPressed(key=@primitives.Character("z"), modifiers~, ..)
+          @primitives.KeyPressed(key=@primitives.Character("z"), modifiers~, ..),
         ),
       ) => assert_true(modifiers.control())
       (
@@ -450,9 +450,9 @@ test "v2 key repeat flags preserve physical and synthetic press identity" {
       Ok(
         Some(
           @platform.Input(
-            @primitives.KeyPressed(key=@primitives.Character("a"), repeat~, ..)
-          )
-        )
+            @primitives.KeyPressed(key=@primitives.Character("a"), repeat~, ..),
+          ),
+        ),
       ) => assert_eq(repeat, flag == 1.0)
       _ => fail("exact key repeat flag was not preserved")
     }

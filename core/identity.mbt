@@ -1,9 +1,10 @@
 ///|
 /// Identity of one `App` instance. The payload is process-local and is not a
 /// native handle.
+#derive(Eq)
 pub struct AppId {
   priv value : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend AppId with Eq::{not_equal, equal}
@@ -16,10 +17,11 @@ pub fn AppId::value(self : AppId) -> UInt64 {
 
 ///|
 /// Identity of an entity, unique within its owning app.
+#derive(Eq)
 pub struct EntityId {
   priv app_id : AppId
   priv value : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend EntityId with Eq::{not_equal, equal}
@@ -38,10 +40,11 @@ pub fn EntityId::value(self : EntityId) -> UInt64 {
 
 ///|
 /// Identity of a scheduled task, unique within its owning app.
+#derive(Eq)
 pub struct TaskId {
   priv app_id : AppId
   priv value : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend TaskId with Eq::{not_equal, equal}

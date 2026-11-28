@@ -1,5 +1,6 @@
 ///|
 /// Logical keyboard keys independent of a platform's scan-code values.
+#derive(Eq)
 pub(all) enum Key {
   Character(String)
   Enter
@@ -16,31 +17,33 @@ pub(all) enum Key {
   End
   PageUp
   PageDown
-} derive(Eq)
+}
 
 ///|
 pub extend Key with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum MouseButton {
   Primary
   Secondary
   Middle
   Back
   Forward
-} derive(Eq)
+}
 
 ///|
 pub extend MouseButton with Eq::{not_equal, equal}
 
 ///|
 /// Modifier keys as observed with a keyboard or pointer input event.
+#derive(Eq)
 pub struct Modifiers {
   shift : Bool
   control : Bool
   alt : Bool
   meta : Bool
-} derive(Eq)
+}
 
 ///|
 pub extend Modifiers with Eq::{not_equal, equal}
@@ -89,12 +92,13 @@ pub fn Modifiers::is_empty(self : Modifiers) -> Bool {
 /// A platform input-method composition transaction. The document owner, not
 /// the element tree, applies these values. `cursor_utf16` is relative to
 /// `text` and counts UTF-16 code units.
+#derive(Eq)
 pub(all) enum CompositionEvent {
   Start
   Update(text~ : String, cursor_utf16~ : Int32)
   Commit(text~ : String)
   Cancel
-} derive(Eq)
+}
 
 ///|
 pub extend CompositionEvent with Eq::{not_equal, equal}
@@ -102,6 +106,7 @@ pub extend CompositionEvent with Eq::{not_equal, equal}
 ///|
 /// Platform-neutral input values. Dispatch order and propagation belong to
 /// the later element/event system; these values carry no tree or window ID.
+#derive(Eq)
 pub(all) enum InputEvent {
   KeyPressed(key~ : Key, modifiers~ : Modifiers, repeat~ : Bool)
   KeyReleased(key~ : Key, modifiers~ : Modifiers)
@@ -110,7 +115,7 @@ pub(all) enum InputEvent {
   PointerButtonPressed(
     position~ : Point,
     button~ : MouseButton,
-    modifiers~ : Modifiers
+    modifiers~ : Modifiers,
   )
   /// A repeated press at the same position (double or triple click).
   /// `click_count` is at least 2; ordinary presses stay
@@ -120,15 +125,15 @@ pub(all) enum InputEvent {
     position~ : Point,
     button~ : MouseButton,
     modifiers~ : Modifiers,
-    click_count~ : Int32
+    click_count~ : Int32,
   )
   PointerButtonReleased(
     position~ : Point,
     button~ : MouseButton,
-    modifiers~ : Modifiers
+    modifiers~ : Modifiers,
   )
   Scroll(position~ : Point, delta~ : Point, modifiers~ : Modifiers)
-} derive(Eq)
+}
 
 ///|
 pub extend InputEvent with Eq::{not_equal, equal}

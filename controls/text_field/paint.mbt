@@ -1,10 +1,11 @@
 ///|
 /// Errors from assembling the bounded field's existing scene primitives.
+#derive(Eq)
 pub enum TextFieldPaintError {
   InvalidItemId
   GeometryFailure
   SceneFailure(@scene.SnapshotError)
-} derive(Eq)
+}
 
 ///|
 pub extend TextFieldPaintError with Eq::{not_equal, equal}

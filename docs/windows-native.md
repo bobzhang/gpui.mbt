@@ -8,7 +8,7 @@ The backend is not a Windows support-tier claim.
 
 ## Build and run
 
-Use the pinned MoonBit `0.10.14+7d59c7ec9` toolchain and a Visual Studio native
+Use the pinned MoonBit `1.0.0-rc1+3c0520448` toolchain and a Visual Studio native
 tools environment. Moon invokes the module's MoonBit prebuild hook for native
 builds, including Windows, where the macOS-specific hook is a no-op; no
 additional interpreter is needed. From PowerShell:

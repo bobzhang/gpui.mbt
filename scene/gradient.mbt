@@ -1,10 +1,11 @@
 ///|
 /// Color space used for unpremultiplied interpolation. Both modes accept and
 /// return FloatColor values in the pinned shader's linear RGB domain.
+#derive(Eq)
 pub(all) enum GradientColorSpace {
   Srgb
   Oklab
-} derive(Eq)
+}
 
 ///|
 pub extend GradientColorSpace with Eq::{not_equal, equal}
@@ -12,6 +13,7 @@ pub extend GradientColorSpace with Eq::{not_equal, equal}
 ///|
 /// Exactly two authored stops. Positions are finite, but need not be sorted,
 /// distinct, or inside [0, 1]. The finite angle is retained without normalization.
+#derive(Eq)
 pub struct LinearGradient {
   angle : Double
   start : @primitives.FloatColor
@@ -19,7 +21,7 @@ pub struct LinearGradient {
   end : @primitives.FloatColor
   end_position : Double
   space : GradientColorSpace
-} derive(Eq)
+}
 
 ///|
 pub extend LinearGradient with Eq::{not_equal, equal}

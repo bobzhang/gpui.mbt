@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 pub(all) enum SessionError {
   Closed
   Reentrant
@@ -18,27 +19,29 @@ pub(all) enum SessionError {
   EmptyBatch
   Exhausted
   FieldFailure(@text_field.TextFieldError)
-} derive(Eq)
+}
 
 ///|
 pub extend SessionError with Eq::{equal, not_equal}
 
 ///|
 /// UTF-16 directional endpoints, or strict UTF-8 byte endpoints in the preedit.
-/// Commit is composition-only: no active composition means rejection.
+/// Insert applies only when idle; Commit is composition-only: no active composition means rejection.
 pub(all) enum SessionOperation {
   Preview(String, @text.TextSelection)
   PreviewUtf8(String, Int32, Int32)
+  Insert(String)
   Commit(String)
   Cancel
 }
 
 ///|
 /// A request is not an observation of what the OS actually did.
+#derive(Eq)
 pub(all) enum EndReason {
   Blur
   ExternalReplacement
-} derive(Eq)
+}
 
 ///|
 pub extend EndReason with Eq::{equal, not_equal}
@@ -54,6 +57,7 @@ pub(all) enum ObservedEnd {
 /// a committed value remains observable even when a replacement follows it.
 pub(all) enum SessionOutcome {
   Previewed(@text_field.TextField)
+  Inserted(@text_field.TextField)
   Committed(@text_field.TextField)
   Cancelled(@text_field.TextField)
   Blurred(@text_field.TextField)

@@ -1,20 +1,22 @@
 ///|
 /// A byte-based color channel outside the inclusive [0, 255] range.
+#derive(Eq)
 pub enum ColorError {
   ChannelOutOfRange
-} derive(Eq)
+}
 
 ///|
 pub extend ColorError with Eq::{not_equal, equal}
 
 ///|
 /// An sRGB RGBA color with 8-bit channels.
+#derive(Eq)
 pub struct Color {
   red : Int32
   green : Int32
   blue : Int32
   alpha : Int32
-} derive(Eq)
+}
 
 ///|
 pub extend Color with Eq::{not_equal, equal}

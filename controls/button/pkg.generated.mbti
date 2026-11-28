@@ -35,17 +35,19 @@ pub fn Button::with_enabled(Self, Bool) -> Self
 pub fn Button::with_focus(Self, Bool) -> Self
 pub fn Button::with_loading(Self, Bool) -> Self
 
+#derive(Eq)
 pub(all) enum ButtonEffect {
   None
   Activated
-} derive(Eq)
+}
 pub fn ButtonEffect::equal(Self, Self) -> Bool
 pub fn ButtonEffect::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum ButtonError {
   InvalidId
   InvalidBounds
-} derive(Eq)
+}
 pub fn ButtonError::equal(Self, Self) -> Bool
 pub fn ButtonError::not_equal(Self, Self) -> Bool
 
@@ -56,11 +58,12 @@ pub struct ButtonInput {
 pub fn ButtonInput::consumed(Self) -> Bool
 pub fn ButtonInput::effect(Self) -> ButtonEffect
 
+#derive(Eq)
 pub(all) enum ButtonPaintError {
   InvalidItemId
   InvalidBounds
   SceneFailure(@scene.SnapshotError)
-} derive(Eq)
+}
 pub fn ButtonPaintError::equal(Self, Self) -> Bool
 pub fn ButtonPaintError::not_equal(Self, Self) -> Bool
 

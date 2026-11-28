@@ -203,46 +203,19 @@ pumped observations to its stored field, and reports focus loss or an ended
 state. The host stays a caller-supplied value, so the helper is testable with a
 fixture transport.
 
-`examples/macos_command_palette --text-host` uses that split: it opens the
-palette, applies synthetic preedit/commit/cancel frames, installs each applied
-field through `CommandPalette::install_field`, and checks that the committed
-query filters the list and that cancel preserves it. This is transport
-evidence, not real IME qualification (`real_ime: NOT_RUN`).
-
-The interactive `--run` loop does not pump the text host, so live composition
-in the palette is not wired. Only the opt-in `--text-host` mode applies
-preedit, commit and cancel.
-
-Wiring the pump into the live loop was attempted and reverted twice. The first
-attempt lost the preedit record because the loop's event pump drained the
-window queue between frames; the adapter then rejected the commit with
-`session_no_composition`.
-
-The macOS host now mirrors each armed composition record on the ordinary event
-queue as kind 20, and `Host::next_event` parks it in the owner's portable
-`TextHostQueue` instead of delivering it as a platform event, so
-`next_text_input` returns parked records in order.
-
-A third attempt armed the transport before each loop iteration and still
-observed only the commit. Instrumenting the native emission showed why: the
-synthetic frames are posted in one stage, and the only composition frame the
-native side ever emitted was the commit. The preview frame is produced and
-consumed before the loop reaches the arm step, so the session never sees the
-preview that the commit follows.
-
-A fifth attempt armed the transport in the loop and split the E2E into
-per-frame stages. The preview was then applied twice: the loop's pump consumed
-both the parked record and the native record for the same frame, so the second
-preview opened a new composition and the following commit was rejected with
-`session_no_composition`.
-
-The host now fixes that: `next_text_input` drops any record whose sequence is
-not newer than the last one it delivered, and the kind-20 mirror carries the
-portable sequence so a parked copy is recognisable. A sixth attempt wired the
-live pump with that de-duplication and drove the preview, commit and cancel
-through the palette field, but the sample's stage machine could not be
-re-sequenced around the transport teardown on reopen within this change, so the
-live loop remains unwired and the sample keeps its committed flow.
+`examples/macos_command_palette` arms `MacPaletteTextHost` in its shared
+`MacPaletteSession` and drives both `--text-host` and the interactive `--run`
+/ `--e2e` event loops through the same `text_adapter` + `TextSession` path.
+The loop drains ordinary platform events with `next_event()` (which parks any
+mirrored `kind == 20` composition record into `TextHostQueue` without firing a
+platform event, while `drop_text_events` purges stale mirrors on teardown),
+renders the current scene when dirty, and pumps `next_text_input()` into
+`CommandPalette::install_field` (mapping idle `insertText:` commits to
+`SessionOperation::Insert` and active-preedit commits to
+`SessionOperation::Commit`, while preedit preserves the current filter and
+Escape-cancel dismisses composition before closing). Native tests drive
+synthetic AppKit preedit/commit/cancel frames and inspect rendered Metal
+pixels (`real_ime: NOT_RUN`).
 
 ## Relationship to text_session
 
