@@ -36,7 +36,8 @@
   and `script/macos_text_prebuild.mbtx` frontmatter so all targets pass
   `--deny-warn` on `moon v1.0.0-rc1` (`0.1.20261126`).
 
-- Migrate `.github/workflows/*.yml`, `scripts/check_turtles_report.py`,
+- Migrate `.github/workflows/*.yml` (`macos-native-build` runner `macos-14` ->
+  `macos-15`), `scripts/check_turtles_report.py`,
   `scripts/audit_shared_ui_buttons.py`, `scripts/run_windows_text_field.ps1`,
   `mutation-baselines/*.json`, and tracked `.mbti` interface snapshots to
   MoonBit `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`) and `turtles 0.5.1`
