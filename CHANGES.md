@@ -4,6 +4,24 @@
 
 ### Fixed
 
+- Fix macOS `NSTextInputClient` input fidelity and backend ordering:
+  - Propagate `NSEvent.isARepeat` across `interpretKeyEvents:` into
+    `-[GPView doCommandBySelector:]` and ignore auto-repeated `Enter`/`Escape`
+    while marked text is active, preventing unintended command activation or
+    palette dismissal when holding `Enter`/`Escape` across IME resolution.
+  - Enforce bidirectional causal ordering between `platform/macos`
+    `Host::next_event` and `Host::next_text_input` via shared window sequence
+    fencing (`win_seq` / `text_armed_sequence`), mirror cleanup on native text
+    reads, and yielding in `Host::next_event` while `TextHostQueue` holds parked
+    observations; add `MacosTextFieldHost::handle_input` to keep the session
+    synchronized across key/pointer edits.
+  - Map modified AppKit editing/navigation selectors (`Shift`/`Option` cursor
+    and word movement, `deleteWordBackward:`/`deleteWordForward:`,
+    `scrollToBeginningOfDocument:`/`scrollToEndOfDocument:`, line/paragraph/page
+    selection selectors) in `doCommandBySelector:`; add
+    `Host::post_test_key_down` / `Host::post_test_key_up` and native E2E
+    coverage across `macos_e2e`, `examples/native_macos --text-host`, and
+    `examples/macos_command_palette --e2e`.
 - Wire live `MacPaletteTextHost` IME composition (`Preedit` / `Commit` /
   `Cancel` / idle `Insert`, Escape cancel vs dismiss, and close/reopen epoch
   alignment) into `examples/macos_command_palette` (`--run` and `--e2e`).

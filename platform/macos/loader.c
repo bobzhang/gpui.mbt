@@ -161,6 +161,18 @@ int32_t gpui_macos_test_post_key(int64_t window, int32_t key_code,
       dlsym(library, "gpui_macos_test_post_key_v1");
   return post ? post(window, key_code, modifiers, text, text_length) : 9;
 }
+int32_t gpui_macos_test_post_key_event(int64_t window, int32_t is_key_up,
+                                        int32_t is_repeat, int32_t key_code,
+                                        int32_t modifiers, const uint8_t *text,
+                                        int32_t text_length) {
+  int status = load();
+  if (status) return status;
+  int32_t (*post)(int64_t, int32_t, int32_t, int32_t, int32_t, const uint8_t *,
+                  int32_t) = dlsym(library, "gpui_macos_test_post_key_event_v1");
+  return post ? post(window, is_key_up, is_repeat, key_code, modifiers, text,
+                     text_length)
+              : 9;
+}
 int32_t gpui_macos_text_caret_screen(int64_t window, double *output) {
   int status = load();
   if (status) return status;
@@ -233,6 +245,14 @@ int32_t gpui_macos_test_post_key(int64_t window, int32_t key_code,
                                   int32_t modifiers, const uint8_t *text,
                                   int32_t text_length) {
   (void)window; (void)key_code; (void)modifiers; (void)text; (void)text_length;
+  return 9;
+}
+int32_t gpui_macos_test_post_key_event(int64_t window, int32_t is_key_up,
+                                        int32_t is_repeat, int32_t key_code,
+                                        int32_t modifiers, const uint8_t *text,
+                                        int32_t text_length) {
+  (void)window; (void)is_key_up; (void)is_repeat; (void)key_code;
+  (void)modifiers; (void)text; (void)text_length;
   return 9;
 }
 int32_t gpui_macos_text_caret_screen(int64_t window, double *output) {

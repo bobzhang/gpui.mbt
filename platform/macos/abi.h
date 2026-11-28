@@ -42,6 +42,11 @@ int32_t gpui_macos_test_post_escape_v1(int64_t window);
 int32_t gpui_macos_test_post_key_v1(int64_t window, int32_t key_code,
                                     int32_t modifiers, const uint8_t *text,
                                     int32_t text_length);
+int32_t gpui_macos_test_post_key_event_v1(int64_t window, int32_t is_key_up,
+                                          int32_t is_repeat, int32_t key_code,
+                                          int32_t modifiers,
+                                          const uint8_t *text,
+                                          int32_t text_length);
 int32_t gpui_macos_test_post_composition_v1(int64_t window, int32_t kind,
                                             int32_t cursor,
                                             const uint8_t *text,

@@ -145,8 +145,19 @@ candidate window position inside the input method.
   client is window-scoped: the portable `root` stays the owner's routing identity
   and this transport does not subdivide a window by root.
 - While a session is armed, composition records go to the host's ordered
-  text-input queue instead of `platform.EventKind::Composition`. Key and pointer
-  events keep using the ordinary `next_event` queue, so an owner pumps both.
+  text-input queue (and carry a shared `win_seq` alongside a `kind == 20`
+  window-queue mirror) instead of `platform.EventKind::Composition`. Ordinary key
+  and pointer events stay on `next_event`, and both pumps enforce causal window
+  ordering: `gpui_macos_text_next_v1` fences newer text records behind earlier
+  queued key-press/pointer/scroll/focus-loss events until `next_event` drains
+  them (clearing consumed `kind == 20` mirrors), and `Host::next_event` yields
+  while parked text observations remain in `TextHostQueue`.
+- `doCommandBySelector:` preserves `NSEvent.isARepeat` across `interpretKeyEvents:`
+  for non-Command keys (including auto-repeated `Enter`/`Escape` after IME
+  commit/cancel without an intervening `keyUp`), and maps AppKit modified cursor,
+  selection, word, line, and page editing selectors (`Shift`/`Option` arrows,
+  `deleteWordBackward:`/`deleteWordForward:`, `scrollToBeginningOfDocument:` /
+  `scrollToEndOfDocument:`, etc.) to the corresponding portable keys and modifiers.
   The older `set_text_composition` operation is rejected with `Busy` while a
   session is armed.
 - `update_text_input` installs the logical caret rectangle. The committed

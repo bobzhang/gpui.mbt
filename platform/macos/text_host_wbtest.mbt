@@ -126,3 +126,25 @@ test "parked mirrors ignore disarmed, foreign-window and stale-epoch records" {
   }
   assert_true(host.text.val.queue.cancel(host.text.val.queue.epoch()) is Ok(_))
 }
+
+///|
+test "next_event yields while an armed session still holds parked text" {
+  let queue = @text_host.TextHostQueue::new()
+  let window = @platform.WindowId::new(4)
+  ignore(queue.begin(window).unwrap())
+  let host : Host = {
+    marker: 1L,
+    text: Ref({ epoch: 2UL, window: 4L, armed: true, queue, last_sequence: 0L, }),
+  }
+  assert_true(
+    host.park_text_record(4L, 2UL, @primitives.Commit(text="a"), 1L) is Ok(_),
+  )
+  assert_true(host.text.val.queue.has_text())
+  // A mirror at or below last_sequence must not be re-parked.
+  host.text.val.last_sequence = 1L
+  assert_true(
+    host.park_text_record(4L, 2UL, @primitives.Commit(text="a"), 1L) is Ok(_),
+  )
+  assert_eq(host.text.val.queue.take_text().unwrap().sequence(), 1L)
+  assert_false(host.text.val.queue.has_text())
+}

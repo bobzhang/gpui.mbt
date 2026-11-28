@@ -46,6 +46,7 @@ pub fn MacosTextFieldHost::adapter(Self) -> MacosTextFieldAdapter
 pub fn MacosTextFieldHost::binding(Self) -> @text_adapter.HostTextSession
 pub fn[T : @text_host.TextInputHost] MacosTextFieldHost::end(Self, T) -> Result[Unit, MacosTextFieldHostError]
 pub fn MacosTextFieldHost::field(Self) -> @text_field.TextField
+pub fn[T : @text_host.TextInputHost] MacosTextFieldHost::handle_input(Self, T, @primitives.InputEvent) -> Result[@text_field.TextFieldAction?, MacosTextFieldHostError]
 pub fn MacosTextFieldHost::is_ended(Self) -> Bool
 pub fn[T : @text_host.TextInputHost] MacosTextFieldHost::pump(Self, T, timeout_ms? : Int32) -> Result[@text_adapter.HostTextOutcome, MacosTextFieldHostError]
 pub fn MacosTextFieldHost::session(Self) -> @text_session.TextSession

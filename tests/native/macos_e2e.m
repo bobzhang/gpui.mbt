@@ -107,6 +107,30 @@ static void expect_composition(int64_t token, int code, NSString *text,
   }
   assert(!"composition event missing");
 }
+static void expect_key_down_event(int64_t token, int expected_code,
+                                  int expected_mods, int expected_repeat) {
+  for (int i = 0; i < 64; i++) {
+    assert(call_op(6, 0, 0, 0, nil) == 0);
+    int64_t kind = api->integer(1);
+    assert(kind != 0);
+    assert(api->integer(2) == token);
+    if (kind != 10) continue;
+    assert(api->integer(5) == expected_code);
+    assert(api->integer(4) == expected_mods);
+    assert(api->integer(6) == expected_repeat);
+    return;
+  }
+  assert(!"expected key down event missing");
+}
+static void assert_no_key_down_event(int64_t token, int forbidden_code) {
+  for (int i = 0; i < 16; i++) {
+    assert(call_op(6, 0, 0, 0, nil) == 0);
+    int64_t kind = api->integer(1);
+    if (!kind) return;
+    assert(api->integer(2) == token);
+    if (kind == 10) assert(api->integer(5) != forbidden_code);
+  }
+}
 static void verify_composition(int64_t token) {
   GPWindow *window = windows[@(token)];
   assert(window && window.window.contentView);
@@ -161,31 +185,81 @@ static void verify_composition(int64_t token) {
                                      (const uint8_t *)"a", 1) == 0);
   expect_composition(token, 2, @"a", 0);
 
-  /* Enter commits marked text and must not also reach the application. */
+  /* Enter commits marked text and must not also reach the application. Holding
+   * Enter across auto-repeat (without keyUp) preserves repeat=1 on follow-up
+   * KeyPressed events, and ignores repeat Enter while still composing. */
   assert(gpui_macos_test_post_composition_v1(token, 1, 4, preedit.bytes,
                                              (int32_t)preedit.length) == 0);
   expect_composition(token, 0, @"", 0);
   expect_composition(token, 1, @"にほんご", 4);
-  assert(gpui_macos_test_post_key_v1(token, 36, 0,
-                                     (const uint8_t *)"\r", 1) == 0);
+  assert(gpui_macos_test_post_key_event_v1(token, 0, 1, 36, 0,
+                                           (const uint8_t *)"\r", 1) == 0);
+  assert(view.marked);
+  assert_no_key_down_event(token, 36);
+  assert(gpui_macos_test_post_key_event_v1(token, 0, 0, 36, 0,
+                                           (const uint8_t *)"\r", 1) == 0);
   expect_composition(token, 2, @"にほんご", 0);
-  for (int i = 0; i < 16; i++) {
-    assert(call_op(6, 0, 0, 0, nil) == 0);
-    if (api->integer(1) == 10) assert(api->integer(5) != 36);
-  }
+  assert(!view.marked);
+  assert_no_key_down_event(token, 36);
+  assert(gpui_macos_test_post_key_event_v1(token, 0, 1, 36, 0,
+                                           (const uint8_t *)"\r", 1) == 0);
+  expect_key_down_event(token, 36, 0, 1);
+  assert(gpui_macos_test_post_key_event_v1(token, 1, 0, 36, 0,
+                                           (const uint8_t *)"\r", 1) == 0);
+  drain();
 
-  /* Escape cancels marked text and must not also clear the draft. */
+  /* Escape cancels marked text and must not also clear the draft. Holding
+   * Escape across auto-repeat (without keyUp) preserves repeat=1. */
   assert(gpui_macos_test_post_composition_v1(token, 1, 4, preedit.bytes,
                                              (int32_t)preedit.length) == 0);
   expect_composition(token, 0, @"", 0);
   expect_composition(token, 1, @"にほんご", 4);
-  assert(gpui_macos_test_post_key_v1(token, 53, 0,
-                                     (const uint8_t *)"\x1b", 1) == 0);
+  assert(gpui_macos_test_post_key_event_v1(token, 0, 1, 53, 0,
+                                           (const uint8_t *)"\x1b", 1) == 0);
+  assert(view.marked);
+  assert_no_key_down_event(token, 53);
+  assert(gpui_macos_test_post_key_event_v1(token, 0, 0, 53, 0,
+                                           (const uint8_t *)"\x1b", 1) == 0);
   expect_composition(token, 3, @"", 0);
-  for (int i = 0; i < 16; i++) {
-    assert(call_op(6, 0, 0, 0, nil) == 0);
-    if (api->integer(1) == 10) assert(api->integer(5) != 53);
-  }
+  assert(!view.marked);
+  assert_no_key_down_event(token, 53);
+  assert(gpui_macos_test_post_key_event_v1(token, 0, 1, 53, 0,
+                                           (const uint8_t *)"\x1b", 1) == 0);
+  expect_key_down_event(token, 53, 0, 1);
+  assert(gpui_macos_test_post_key_event_v1(token, 1, 0, 53, 0,
+                                           (const uint8_t *)"\x1b", 1) == 0);
+  drain();
+
+  /* Modified navigation and word-editing selectors map cleanly while IME is enabled. */
+  const uint8_t left_utf8[] = {0xef, 0x9c, 0x82};
+  const uint8_t right_utf8[] = {0xef, 0x9c, 0x83};
+  const uint8_t home_utf8[] = {0xef, 0x9c, 0xa9};
+  const uint8_t end_utf8[] = {0xef, 0x9c, 0xab};
+  assert(gpui_macos_test_post_key_v1(token, 123, 1, left_utf8, 3) == 0);
+  expect_key_down_event(token, 123, 1, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 123, 4, left_utf8, 3) == 0);
+  expect_key_down_event(token, 123, 4, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 124, 5, right_utf8, 3) == 0);
+  expect_key_down_event(token, 124, 5, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 51, 4,
+                                     (const uint8_t *)"\x7f", 1) == 0);
+  expect_key_down_event(token, 51, 4, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 115, 0, home_utf8, 3) == 0);
+  expect_key_down_event(token, 115, 0, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 119, 0, end_utf8, 3) == 0);
+  expect_key_down_event(token, 119, 0, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 115, 1, home_utf8, 3) == 0);
+  expect_key_down_event(token, 115, 1, 0);
+  drain();
+  assert(gpui_macos_test_post_key_v1(token, 119, 1, end_utf8, 3) == 0);
+  expect_key_down_event(token, 119, 1, 0);
+  drain();
 
   assert(call_op(19, token, 0, 0, nil) == 0 && !window.ime_enabled);
   assert(gpui_macos_test_post_composition_v1(token, 1, 0, preedit.bytes,
@@ -263,6 +337,27 @@ static void verify_text_session(int64_t token) {
   expect_text_record(token, next_epoch, 0, fields, payload);
   assert(fields[0] == 0.0);
   assert(gpui_macos_text_next_v1(token, epoch, 0, fields, payload, 65536) == 10);
+
+  /* Text records after a buffered window key event stay fenced until the
+   * platform pump drains the preceding key event. */
+  const uint8_t left_utf8[] = {0xef, 0x9c, 0x82};
+  assert(gpui_macos_test_post_key_v1(token, 0, 0,
+                                     (const uint8_t *)"a", 1) == 0);
+  assert(gpui_macos_test_post_key_v1(token, 123, 0, left_utf8, 3) == 0);
+  assert(gpui_macos_test_post_key_v1(token, 11, 0,
+                                     (const uint8_t *)"b", 1) == 0);
+  expect_text_record(token, next_epoch, 0, fields, payload);
+  assert(fields[0] == 1.0 && fields[1] == 2.0 && fields[5] == 1.0 &&
+         payload[0] == 'a');
+  /* Second text record ("b") is fenced behind ArrowLeft in events. */
+  expect_text_record(token, next_epoch, 0, fields, payload);
+  assert(fields[0] == 0.0);
+  expect_key_down_event(token, 123, 0, 0);
+  /* Once ArrowLeft has been drained from events, "b" unblocks cleanly. */
+  expect_text_record(token, next_epoch, 0, fields, payload);
+  assert(fields[0] == 1.0 && fields[1] == 2.0 && fields[5] == 1.0 &&
+         payload[0] == 'b');
+  drain();
 
   /* End revokes the session and restores the ordinary enablement route. */
   assert(gpui_macos_text_session_v1(4, token, next_epoch, NULL, NULL, 0) == 0);
@@ -467,6 +562,8 @@ int main(void) {
     assert(gpui_macos_test_frame_meta_v1(token,disabled_metrics)==9);
     assert(gpui_macos_test_post_click_v1(token,90,70)==9);
     assert(gpui_macos_test_post_escape_v1(token)==9);
+    assert(gpui_macos_test_post_key_event_v1(token, 0, 0, 36, 0,
+                                             (const uint8_t *)"\r", 1)==9);
     setenv("GPUI_NATIVE_E2E","1",1);
     drain();
     verify_clipboard_and_cursors();

@@ -16,7 +16,7 @@
 @property BOOL ime_enabled;
 @property NSRect ime_caret;
 @property BOOL text_armed;
-@property int64_t text_epoch, text_sequence;
+@property int64_t text_epoch, text_sequence, text_armed_sequence;
 @end
 @interface GPView : NSView <NSTextInputClient>
 @property(weak) GPWindow *owner;
@@ -26,6 +26,7 @@
 @property(strong) NSString *marked_text;
 @property NSUInteger last_modifiers;
 @property unsigned short last_key_code;
+@property BOOL last_is_repeat;
 @property BOOL ime_in_keydown;
 @property int ime_keydown_outcome; // 0 none, 1 committed, 2 cancelled
 - (void)resetImeState;
@@ -87,17 +88,19 @@ static void emit_composition(GPWindow *w, int code, NSString *text,
   if (w.text_armed) {
     if (code == 0) return;
     if (text_events.count >= 4096) { text_overflow = YES; return; }
+    if (events.count >= 4096) { overflow = YES; text_overflow = YES; return; }
     int64_t sequence = ++w.text_sequence;
+    int64_t win_seq = ++w.sequence;
     [text_events addObject:@{@"kind":@(code), @"token":@(w.token),
-      @"seq":@(sequence), @"epoch":@(w.text_epoch), @"cursor":@((double)cursor),
-      @"text":data}];
+      @"seq":@(sequence), @"epoch":@(w.text_epoch), @"win_seq":@(win_seq),
+      @"cursor":@((double)cursor), @"text":data}];
     /* Mirror the record on the ordinary event queue as kind 20 so an
      * application that pumps platform events parks it instead of losing it.
-     * The mirror carries the text epoch in x/epoch and the portable sequence
-     * in height, so stale mirrors are dropped cleanly on close/cancel/reopen. */
-    if (events.count >= 4096) { overflow = YES; return; }
+     * The mirror shares win_seq with the text queue for causal fencing and
+     * carries the text epoch in x/epoch and the portable sequence in height,
+     * so stale mirrors are dropped cleanly on close/cancel/reopen. */
     [events addObject:@{@"kind":@(20), @"token":@(w.token),
-      @"seq":@(++w.sequence), @"scale":@(w.scale), @"x":@((double)w.text_epoch), @"y":@(0.0),
+      @"seq":@(win_seq), @"scale":@(w.scale), @"x":@((double)w.text_epoch), @"y":@(0.0),
       @"mods":@(0), @"code":@(code), @"repeat":@(0),
       @"width":@((double)cursor), @"height":@((double)sequence), @"epoch":@(w.text_epoch), @"text":data}];
     return;
@@ -143,6 +146,7 @@ static void resize_surface(GPWindow *w) {
   if (self.text_armed && text_events.count < 4096) {
     [text_events addObject:@{@"kind":@(5), @"token":@(self.token),
       @"seq":@(++self.text_sequence), @"epoch":@(self.text_epoch),
+      @"win_seq":@(self.sequence),
       @"cursor":@(0.0), @"text":[NSData data]}];
   }
   emit(self, 6, 0, 0, 0, 0, 0);
@@ -173,8 +177,15 @@ static int modifiers(NSEvent *event) {
   // the AppKit click count (0 for ordinary presses, at least 2 here).
   NSInteger clicks = (NSInteger)event.clickCount;
   int out_kind = (kind == 8 && clicks >= 2) ? 18 : kind;
+  NSUInteger before = events.count;
   emit(owner, out_kind, p.x, p.y, modifiers(event), (int)event.buttonNumber,
        (int)(out_kind == 18 ? clicks : 0));
+  if (out_kind == 7 && event.type != NSEventTypeMouseMoved &&
+      events.count > before) {
+    NSMutableDictionary *mutable = [events.lastObject mutableCopy];
+    mutable[@"drag"] = @(1);
+    events[events.count - 1] = mutable;
+  }
 }
 - (void)mouseMoved:(NSEvent *)e { [self pointer:e kind:7]; }
 - (void)mouseDragged:(NSEvent *)e { [self pointer:e kind:7]; }
@@ -204,11 +215,13 @@ static int modifiers(NSEvent *event) {
       (e.modifierFlags & NSEventModifierFlagCommand) == 0) {
     self.last_modifiers = e.modifierFlags;
     self.last_key_code = e.keyCode;
+    self.last_is_repeat = e.isARepeat;
     self.ime_in_keydown = YES;
     self.ime_keydown_outcome = 0;
     [self interpretKeyEvents:@[e]];
     self.ime_in_keydown = NO;
     self.ime_keydown_outcome = 0;
+    self.last_is_repeat = NO;
     return;
   }
   [self key:e kind:10];
@@ -322,34 +335,109 @@ static int modifiers(NSEvent *event) {
 - (void)doCommandBySelector:(SEL)selector {
   int code = -1;
   NSUInteger mods = self.last_modifiers;
+  NSUInteger nav_mask = NSEventModifierFlagShift | NSEventModifierFlagOption |
+                        NSEventModifierFlagControl | NSEventModifierFlagCommand;
+  NSUInteger mod_mask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
   if (selector == @selector(insertNewline:) ||
-      selector == @selector(insertNewlineIgnoringFieldEditor:)) {
+      selector == @selector(insertNewlineIgnoringFieldEditor:) ||
+      selector == @selector(insertLineBreak:)) {
     code = 36;
   } else if (selector == @selector(cancelOperation:)) {
     code = 53;
-  } else if (selector == @selector(deleteBackward:)) {
+  } else if (selector == @selector(deleteBackward:) ||
+             selector == @selector(deleteBackwardByDecomposingPreviousCharacter:)) {
     code = 51;
-  } else if (selector == @selector(deleteForward:)) {
+  } else if (selector == @selector(deleteWordBackward:)) {
+    code = 51;
+    mods = (mods & ~mod_mask) | NSEventModifierFlagOption;
+  } else if (selector == @selector(deleteForward:) ||
+             selector == @selector(delete:)) {
     code = 117;
-  } else if (selector == @selector(moveLeft:)) {
+  } else if (selector == @selector(deleteWordForward:)) {
+    code = 117;
+    mods = (mods & ~mod_mask) | NSEventModifierFlagOption;
+  } else if (selector == @selector(moveLeft:) ||
+             selector == @selector(moveBackward:)) {
     code = 123;
-  } else if (selector == @selector(moveRight:)) {
+    mods &= ~nav_mask;
+  } else if (selector == @selector(moveLeftAndModifySelection:) ||
+             selector == @selector(moveBackwardAndModifySelection:)) {
+    code = 123;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagShift;
+  } else if (selector == @selector(moveWordLeft:) ||
+             selector == @selector(moveWordBackward:)) {
+    code = 123;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagOption;
+  } else if (selector == @selector(moveWordLeftAndModifySelection:) ||
+             selector == @selector(moveWordBackwardAndModifySelection:)) {
+    code = 123;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagOption | NSEventModifierFlagShift;
+  } else if (selector == @selector(moveRight:) ||
+             selector == @selector(moveForward:)) {
     code = 124;
+    mods &= ~nav_mask;
+  } else if (selector == @selector(moveRightAndModifySelection:) ||
+             selector == @selector(moveForwardAndModifySelection:)) {
+    code = 124;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagShift;
+  } else if (selector == @selector(moveWordRight:) ||
+             selector == @selector(moveWordForward:)) {
+    code = 124;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagOption;
+  } else if (selector == @selector(moveWordRightAndModifySelection:) ||
+             selector == @selector(moveWordForwardAndModifySelection:)) {
+    code = 124;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagOption | NSEventModifierFlagShift;
   } else if (selector == @selector(moveDown:)) {
     code = 125;
+  } else if (selector == @selector(moveDownAndModifySelection:)) {
+    code = 125;
+    mods |= NSEventModifierFlagShift;
   } else if (selector == @selector(moveUp:)) {
     code = 126;
+  } else if (selector == @selector(moveUpAndModifySelection:)) {
+    code = 126;
+    mods |= NSEventModifierFlagShift;
   } else if (selector == @selector(moveToBeginningOfLine:) ||
-             selector == @selector(moveToBeginningOfDocument:)) {
+             selector == @selector(moveToLeftEndOfLine:) ||
+             selector == @selector(moveToBeginningOfParagraph:) ||
+             selector == @selector(moveToBeginningOfDocument:) ||
+             selector == @selector(scrollToBeginningOfDocument:)) {
     code = 115;
+    mods &= ~nav_mask;
+  } else if (selector == @selector(moveToBeginningOfLineAndModifySelection:) ||
+             selector == @selector(moveToLeftEndOfLineAndModifySelection:) ||
+             selector == @selector(moveToBeginningOfParagraphAndModifySelection:) ||
+             selector == @selector(moveToBeginningOfDocumentAndModifySelection:)) {
+    code = 115;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagShift;
   } else if (selector == @selector(moveToEndOfLine:) ||
-             selector == @selector(moveToEndOfDocument:)) {
+             selector == @selector(moveToRightEndOfLine:) ||
+             selector == @selector(moveToEndOfParagraph:) ||
+             selector == @selector(moveToEndOfDocument:) ||
+             selector == @selector(scrollToEndOfDocument:)) {
     code = 119;
-  } else if (selector == @selector(scrollPageUp:)) {
+    mods &= ~nav_mask;
+  } else if (selector == @selector(moveToEndOfLineAndModifySelection:) ||
+             selector == @selector(moveToRightEndOfLineAndModifySelection:) ||
+             selector == @selector(moveToEndOfParagraphAndModifySelection:) ||
+             selector == @selector(moveToEndOfDocumentAndModifySelection:)) {
+    code = 119;
+    mods = (mods & ~nav_mask) | NSEventModifierFlagShift;
+  } else if (selector == @selector(scrollPageUp:) ||
+             selector == @selector(pageUp:)) {
     code = 116;
-  } else if (selector == @selector(scrollPageDown:)) {
+  } else if (selector == @selector(pageUpAndModifySelection:)) {
+    code = 116;
+    mods |= NSEventModifierFlagShift;
+  } else if (selector == @selector(scrollPageDown:) ||
+             selector == @selector(pageDown:)) {
     code = 121;
-  } else if (selector == @selector(insertTab:)) {
+  } else if (selector == @selector(pageDownAndModifySelection:)) {
+    code = 121;
+    mods |= NSEventModifierFlagShift;
+  } else if (selector == @selector(insertTab:) ||
+             selector == @selector(insertTabIgnoringFieldEditor:)) {
     code = 48;
   } else if (selector == @selector(insertBacktab:)) {
     code = 48;
@@ -357,14 +445,20 @@ static int modifiers(NSEvent *event) {
   }
   GPWindow *owner = self.owner;
   if (code < 0 || !owner || owner.closing) return;
+  int repeat = self.ime_in_keydown && self.last_is_repeat ? 1 : 0;
   /* A synthetic or fallback key path may deliver Enter/Escape as commands
-   * without the input method committing first. Resolve marked text here too. */
+   * without the input method committing first. Resolve marked text on the
+   * initial press, and suppress auto-repeat resolution while held. */
   if (code == 36 && self.marked) {
-    [self insertText:self.marked_text replacementRange:self.marked_range];
+    if (!repeat) {
+      [self insertText:self.marked_text replacementRange:self.marked_range];
+    }
     return;
   }
   if (code == 53 && self.marked) {
-    [self unmarkText];
+    if (!repeat) {
+      [self unmarkText];
+    }
     return;
   }
   /* Enter commits and Escape cancels inside the IME. Do not forward the same
@@ -377,7 +471,7 @@ static int modifiers(NSEvent *event) {
     self.ime_keydown_outcome = 0;
     return;
   }
-  emit_key(owner, 10, modifier_bits(mods), code, 0, @"");
+  emit_key(owner, 10, modifier_bits(mods), code, repeat, @"");
 }
 @end
 @interface GPApplicationDelegate : NSObject <NSApplicationDelegate>
@@ -409,6 +503,7 @@ static void destroy(GPWindow *w) {
   [text_events removeObjectsAtIndexes:text_indices];
   w.text_armed = NO;
   w.text_epoch = 0;
+  w.text_armed_sequence = 0;
   w.window.delegate = nil;
   ((GPView *)w.window.contentView).owner = nil;
   w.window.contentView.layer = nil;
@@ -1008,6 +1103,39 @@ const GpuiApi *gpui_macos_api_v1(void) {
 static BOOL text_epoch_current(GPWindow *w, int64_t epoch) {
   return w && w.text_armed && epoch == w.text_epoch;
 }
+static BOOL event_fences_text(NSDictionary *e, int64_t token,
+                              int64_t armed_seq, int64_t record_win_seq) {
+  if ([e[@"token"] longLongValue] != token) return NO;
+  int64_t seq = [e[@"seq"] longLongValue];
+  if (seq <= armed_seq || seq >= record_win_seq) return NO;
+  switch ([e[@"kind"] intValue]) {
+    case 6:  // FocusChanged(false)
+    case 8:  // PointerButtonPressed
+    case 10: // KeyPressed
+    case 12: // CloseRequested
+    case 13: // Destroyed
+    case 16: // Scroll
+    case 18: // PointerButtonMultiClick
+      return YES;
+    case 7:  // PointerMoved (fence only on active drag, not passive hover)
+      return [e[@"drag"] intValue] != 0;
+    default:
+      return NO;
+  }
+}
+static void drop_text_mirror_sequence(GPWindow *w, int64_t text_seq) {
+  if (!w || text_seq <= 0) return;
+  int64_t token = w.token;
+  int64_t epoch = w.text_epoch;
+  NSIndexSet *mirror_indices = [events indexesOfObjectsPassingTest:^BOOL(NSDictionary *e, NSUInteger i, BOOL *stop) {
+    (void)i; (void)stop;
+    return [e[@"kind"] intValue] == 20 &&
+           [e[@"token"] longLongValue] == token &&
+           [e[@"epoch"] longLongValue] == epoch &&
+           (int64_t)[e[@"height"] doubleValue] == text_seq;
+  }];
+  [events removeObjectsAtIndexes:mirror_indices];
+}
 static void drop_text_events(GPWindow *w, BOOL other_epochs_only) {
   if (!w) return;
   int64_t token = w.token;
@@ -1047,6 +1175,7 @@ int32_t gpui_macos_text_session_v1(int32_t op, int64_t token, int64_t epoch,
         w.ime_enabled = YES;
         [w.window makeFirstResponder:view];
         drop_text_events(w, NO);
+        w.text_armed_sequence = w.sequence;
         if (fields) fields[0] = (double)w.text_epoch;
         return 0;
       }
@@ -1078,6 +1207,7 @@ int32_t gpui_macos_text_session_v1(int32_t op, int64_t token, int64_t epoch,
         w.ime_enabled = NO;
         w.text_armed = NO;
         w.text_epoch = 0;
+        w.text_armed_sequence = 0;
         drop_text_events(w, NO);
         return 0;
       }
@@ -1098,16 +1228,35 @@ int32_t gpui_macos_text_next_v1(int64_t token, int64_t epoch, int32_t timeout_ms
     if (!text_epoch_current(w, epoch)) return 10;
     fields[0] = 0.0;
     NSInteger index = -1;
-    for (NSInteger attempt = 0; attempt < 2 && index < 0; attempt++) {
+    BOOL fenced = NO;
+    for (NSInteger attempt = 0; attempt < 2 && index < 0 && !fenced; attempt++) {
       for (NSUInteger i = 0; i < text_events.count; i++) {
         NSDictionary *record = text_events[i];
         if ([record[@"token"] longLongValue] == token &&
             [record[@"epoch"] longLongValue] == epoch) {
-          index = (NSInteger)i;
+          int64_t record_win_seq = [record[@"win_seq"] longLongValue];
+          for (NSDictionary *e in events) {
+            if (event_fences_text(e, token, w.text_armed_sequence,
+                                  record_win_seq)) {
+              fenced = YES;
+              break;
+            }
+          }
+          if (!fenced) {
+            index = (NSInteger)i;
+          }
           break;
         }
       }
-      if (index < 0 && attempt == 0 && timeout_ms > 0) {
+      if (index < 0 && !fenced && attempt == 0 && timeout_ms > 0) {
+        BOOL has_pending_fence = NO;
+        for (NSDictionary *e in events) {
+          if (event_fences_text(e, token, w.text_armed_sequence, INT64_MAX)) {
+            has_pending_fence = YES;
+            break;
+          }
+        }
+        if (has_pending_fence) break;
         NSDate *until = [NSDate dateWithTimeIntervalSinceNow:timeout_ms/1000.0];
         NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:until inMode:NSDefaultRunLoopMode dequeue:YES];
         if (event) [NSApp sendEvent:event];
@@ -1120,6 +1269,7 @@ int32_t gpui_macos_text_next_v1(int64_t token, int64_t epoch, int32_t timeout_ms
     NSData *text = record[@"text"] ?: [NSData data];
     if (text.length > (NSUInteger)capacity) return 13;
     [text_events removeObjectAtIndex:(NSUInteger)index];
+    drop_text_mirror_sequence(w, [record[@"seq"] longLongValue]);
     fields[0] = 1.0;
     fields[1] = [record[@"kind"] doubleValue];
     fields[2] = [record[@"seq"] doubleValue];
@@ -1254,15 +1404,19 @@ int32_t gpui_macos_test_post_click_count_v1(int64_t token, double x, double y,
 #endif
 }
 
-int32_t gpui_macos_test_post_key_v1(int64_t token, int32_t key_code,
-                                    int32_t modifier_bits,
-                                    const uint8_t *bytes, int32_t length) {
 #ifdef GPUI_TESTING
+static int32_t post_synthetic_key_event(int64_t token, BOOL send_down,
+                                        BOOL send_up, int32_t is_repeat,
+                                        int32_t key_code,
+                                        int32_t modifier_bits,
+                                        const uint8_t *bytes, int32_t length) {
   if (![NSThread isMainThread]) return 18;
   const char *enabled = getenv("GPUI_NATIVE_E2E");
   if (!enabled || strcmp(enabled, "1") != 0) return 9;
   if (key_code < 0 || key_code > 127 || modifier_bits < 0 ||
       (modifier_bits & ~15) != 0) return 5;
+  if (is_repeat != 0 && is_repeat != 1) return 5;
+  if (is_repeat && !send_down) return 5;
   if (length < 0 || (length > 0 && !bytes) || length > 256) return 5;
   GPWindow *target = windows[@(token)];
   if (!target || !target.window || target.closing) return 10;
@@ -1275,20 +1429,53 @@ int32_t gpui_macos_test_post_key_v1(int64_t token, int32_t key_code,
   if (modifier_bits & 4) flags |= NSEventModifierFlagOption;
   if (modifier_bits & 8) flags |= NSEventModifierFlagCommand;
   NSTimeInterval timestamp = NSProcessInfo.processInfo.systemUptime;
-  NSEvent *down = [NSEvent keyEventWithType:NSEventTypeKeyDown
-      location:NSZeroPoint modifierFlags:flags timestamp:timestamp
-      windowNumber:target.window.windowNumber context:nil characters:characters
-      charactersIgnoringModifiers:characters isARepeat:NO keyCode:(unsigned short)key_code];
-  NSEvent *up = [NSEvent keyEventWithType:NSEventTypeKeyUp
-      location:NSZeroPoint modifierFlags:flags timestamp:timestamp + 0.001
-      windowNumber:target.window.windowNumber context:nil characters:characters
-      charactersIgnoringModifiers:characters isARepeat:NO keyCode:(unsigned short)key_code];
-  if (!down || !up) return 16;
-  [target.window sendEvent:down];
-  [target.window sendEvent:up];
+  if (send_down) {
+    NSEvent *down = [NSEvent keyEventWithType:NSEventTypeKeyDown
+        location:NSZeroPoint modifierFlags:flags timestamp:timestamp
+        windowNumber:target.window.windowNumber context:nil characters:characters
+        charactersIgnoringModifiers:characters isARepeat:(is_repeat != 0)
+        keyCode:(unsigned short)key_code];
+    if (!down) return 16;
+    [target.window sendEvent:down];
+  }
+  if (send_up) {
+    NSEvent *up = [NSEvent keyEventWithType:NSEventTypeKeyUp
+        location:NSZeroPoint modifierFlags:flags timestamp:timestamp + 0.001
+        windowNumber:target.window.windowNumber context:nil characters:characters
+        charactersIgnoringModifiers:characters isARepeat:NO
+        keyCode:(unsigned short)key_code];
+    if (!up) return 16;
+    [target.window sendEvent:up];
+  }
   return 0;
+}
+#endif
+
+int32_t gpui_macos_test_post_key_v1(int64_t token, int32_t key_code,
+                                    int32_t modifier_bits,
+                                    const uint8_t *bytes, int32_t length) {
+#ifdef GPUI_TESTING
+  return post_synthetic_key_event(token, YES, YES, 0, key_code, modifier_bits,
+                                  bytes, length);
 #else
   (void)token; (void)key_code; (void)modifier_bits; (void)bytes; (void)length;
+  return 9;
+#endif
+}
+
+int32_t gpui_macos_test_post_key_event_v1(int64_t token, int32_t is_key_up,
+                                          int32_t is_repeat, int32_t key_code,
+                                          int32_t modifier_bits,
+                                          const uint8_t *bytes,
+                                          int32_t length) {
+#ifdef GPUI_TESTING
+  if (is_key_up != 0 && is_key_up != 1) return 5;
+  return post_synthetic_key_event(token, is_key_up == 0, is_key_up != 0,
+                                  is_repeat, key_code, modifier_bits, bytes,
+                                  length);
+#else
+  (void)token; (void)is_key_up; (void)is_repeat; (void)key_code;
+  (void)modifier_bits; (void)bytes; (void)length;
   return 9;
 #endif
 }

@@ -71,6 +71,8 @@ pub fn Host::post_test_click(Self, @platform.WindowId, @primitives.Point) -> Res
 pub fn Host::post_test_composition(Self, @platform.WindowId, @primitives.CompositionEvent) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::post_test_escape(Self, @platform.WindowId) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::post_test_key(Self, @platform.WindowId, @primitives.Key, @primitives.Modifiers) -> Result[Unit, @diagnostics.FrameworkError]
+pub fn Host::post_test_key_down(Self, @platform.WindowId, @primitives.Key, @primitives.Modifiers, repeat? : Bool) -> Result[Unit, @diagnostics.FrameworkError]
+pub fn Host::post_test_key_up(Self, @platform.WindowId, @primitives.Key, @primitives.Modifiers) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::present(Self, @platform.WindowId, @scene.SceneSnapshot) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn Host::publish_button_accessibility(Self, @platform.WindowId, Int64, ButtonAccessibilitySnapshot) -> Result[Int64, @diagnostics.FrameworkError]
 pub fn Host::publish_dialog_accessibility(Self, @platform.WindowId, Int64, DialogAccessibilitySnapshot) -> Result[Int64, @diagnostics.FrameworkError]

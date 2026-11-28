@@ -7,6 +7,13 @@ pub fn Host::next_event(
     Err(error) => return Err(error)
     Ok(_) => ()
   }
+  // If an ordinary event pump previously parked a text observation into the
+  // session queue, yield before dequeuing later window events so key/pointer
+  // edits stay ordered behind preceding text commits/preedits.
+  let owner = self.text.val
+  if owner.armed && owner.queue.has_text() {
+    return Ok(None)
+  }
   match status(call(6, 0, timeout_ms.to_double(), 0.0, b"", 0), "next_event") {
     Err(error) => return Err(error)
     Ok(_) => ()
@@ -154,7 +161,8 @@ fn Host::park_text_record(
   if !owner.armed ||
     owner.window != window ||
     epoch == 0UL ||
-    owner.epoch != epoch {
+    owner.epoch != epoch ||
+    sequence <= owner.last_sequence {
     return Ok(())
   }
   let event = match kind {

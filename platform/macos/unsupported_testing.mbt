@@ -31,6 +31,28 @@ pub fn Host::post_test_key(
 }
 
 ///|
+pub fn Host::post_test_key_down(
+  _self : Host,
+  _window : @platform.WindowId,
+  _key : @primitives.Key,
+  _modifiers : @primitives.Modifiers,
+  repeat~ : Bool = false,
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  ignore(repeat)
+  Err(test_hook_unavailable("post_test_key_down"))
+}
+
+///|
+pub fn Host::post_test_key_up(
+  _self : Host,
+  _window : @platform.WindowId,
+  _key : @primitives.Key,
+  _modifiers : @primitives.Modifiers,
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  Err(test_hook_unavailable("post_test_key_up"))
+}
+
+///|
 pub fn Host::post_test_composition(
   _self : Host,
   _window : @platform.WindowId,
