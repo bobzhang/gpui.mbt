@@ -148,10 +148,12 @@ static void resize_surface(GPWindow *w) {
   emit(self, 6, 0, 0, 0, 0, 0);
 }
 @end
-static int modifiers(NSEvent *event) {
-  NSUInteger f = event.modifierFlags;
+static int modifier_bits(NSUInteger f) {
   return ((f & NSEventModifierFlagShift) ? 1 : 0) | ((f & NSEventModifierFlagControl) ? 2 : 0) |
     ((f & NSEventModifierFlagOption) ? 4 : 0) | ((f & NSEventModifierFlagCommand) ? 8 : 0);
+}
+static int modifiers(NSEvent *event) {
+  return modifier_bits(event.modifierFlags);
 }
 @implementation GPView
 - (BOOL)isFlipped { return YES; }
@@ -375,7 +377,7 @@ static int modifiers(NSEvent *event) {
     self.ime_keydown_outcome = 0;
     return;
   }
-  emit_key(owner, 10, (int)mods, code, 0, @"");
+  emit_key(owner, 10, modifier_bits(mods), code, 0, @"");
 }
 @end
 @interface GPApplicationDelegate : NSObject <NSApplicationDelegate>

@@ -276,7 +276,7 @@ pub impl @text_host.TextInputHost for Host with fn next_text_input(
   // delivered twice.
   while owner.queue.take_text() is Some(event) {
     if event.epoch() != owner.queue.epoch() {
-      return Ok(None)
+      continue
     }
     if event.sequence() <= owner.last_sequence {
       continue
@@ -295,66 +295,75 @@ pub impl @text_host.TextInputHost for Host with fn next_text_input(
   }
   let fields = FixedArray::make(6, 0.0)
   let payload = FixedArray::make(65_536, b'\x00')
-  match
-    status(
-      text_next(
-        owner.window,
-        owner.epoch.reinterpret_as_int64(),
-        timeout_ms,
-        fields,
-        payload,
-        65_536,
-      ),
-      "next_text_input",
-    ) {
-    Err(error) => Err(error)
-    Ok(_) =>
-      if fields[0] != 1.0 {
-        Ok(None)
-      } else {
-        let kind = fields[1].to_int()
-        let sequence = fields[2].to_int64()
-        let epoch = match text_input_epoch(fields[3]) {
-          Err(error) => return Err(error)
-          Ok(value) => value
-        }
-        if epoch != owner.epoch {
+  let mut remaining_timeout = timeout_ms
+  while true {
+    match
+      status(
+        text_next(
+          owner.window,
+          owner.epoch.reinterpret_as_int64(),
+          remaining_timeout,
+          fields,
+          payload,
+          65_536,
+        ),
+        "next_text_input",
+      ) {
+      Err(error) => return Err(error)
+      Ok(_) =>
+        if fields[0] != 1.0 {
           return Ok(None)
-        }
-        if sequence <= owner.last_sequence {
-          // A mirrored copy of a record already delivered from the queue.
-          return Ok(None)
-        }
-        owner.last_sequence = sequence
-        let text = match decode_text_input(payload, fields[5].to_int()) {
-          Err(error) => return Err(error)
-          Ok(value) => value
-        }
-        let kind = match kind {
-          1 => {
-            let cursor = fields[4].to_int()
-            @text_host.Preedit(text~, cursor~)
+        } else {
+          remaining_timeout = 0
+          let kind = fields[1].to_int()
+          let sequence = fields[2].to_int64()
+          let epoch = match text_input_epoch(fields[3]) {
+            Err(error) => return Err(error)
+            Ok(value) => value
           }
-          2 => @text_host.Commit(text~)
-          3 => @text_host.Cancel
-          5 => @text_host.FocusLost
-          _ =>
-            return Err(
-              text_input_error(@diagnostics.ConversionFailed, "next_text_input"),
-            )
-        }
-        Ok(
-          Some(
-            @text_host.TextInputEvent::new(
-              @platform.WindowId::new(owner.window),
-              sequence,
-              epoch,
-              kind,
+          if epoch != owner.epoch {
+            continue
+          }
+          if sequence <= owner.last_sequence {
+            // A mirrored copy of a record already delivered from the queue.
+            // Keep draining so any newer buffered record is returned now.
+            continue
+          }
+          owner.last_sequence = sequence
+          let text = match decode_text_input(payload, fields[5].to_int()) {
+            Err(error) => return Err(error)
+            Ok(value) => value
+          }
+          let kind = match kind {
+            1 => {
+              let cursor = fields[4].to_int()
+              @text_host.Preedit(text~, cursor~)
+            }
+            2 => @text_host.Commit(text~)
+            3 => @text_host.Cancel
+            5 => @text_host.FocusLost
+            _ =>
+              return Err(
+                text_input_error(
+                  @diagnostics.ConversionFailed,
+                  "next_text_input",
+                ),
+              )
+          }
+          return Ok(
+            Some(
+              @text_host.TextInputEvent::new(
+                @platform.WindowId::new(owner.window),
+                sequence,
+                epoch,
+                kind,
+              ),
             ),
-          ),
-        )
-      }
+          )
+        }
+    }
   }
+  Ok(None)
 }
 
 ///|

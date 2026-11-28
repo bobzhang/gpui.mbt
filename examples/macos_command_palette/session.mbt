@@ -290,8 +290,10 @@ fn MacPaletteSession::epoch(self : MacPaletteSession) -> Int32 {
 }
 
 ///|
-/// Command+K is the sample's only native opener. Plain key events provide
-/// lowercased ASCII query characters; the native host does not create TextInput.
+/// Command+K is the sample's only native opener. While the palette is open,
+/// `MacPaletteTextHost` receives committed text and IME preedits through
+/// AppKit's `NSTextInputClient` transport; `mac_palette_plain_key_text` keeps
+/// direct `KeyPressed` fallback support for headless session tests.
 fn mac_palette_is_opener(input : @primitives.InputEvent) -> Bool {
   match input {
     @primitives.KeyPressed(
@@ -404,6 +406,10 @@ fn MacPaletteSession::handle_input(
       event, mac_palette_measure, mac_palette_admit, mac_palette_hit,
     ) {
     Ok(value) => value
+    Err(@command_palette.Field(@text_field.CompositionActive)) =>
+      // Pointer clicks or stray direct edits while an IME preedit is active
+      // are consumed without terminating the palette; AppKit owns resolution.
+      return Ok(true)
     Err(_) =>
       return Err(
         mac_palette_error(
