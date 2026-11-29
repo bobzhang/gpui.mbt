@@ -66,6 +66,7 @@ pub fn RendererRecovery::last_error(Self) -> @diagnostics.FrameworkError?
 pub fn RendererRecovery::new(config? : RecoveryConfig) -> Self
 pub fn RendererRecovery::next_step(Self, UInt64) -> RecoveryStep
 pub fn RendererRecovery::on_loss(Self, UInt64, @diagnostics.FrameworkError) -> Bool
+pub fn RendererRecovery::peek_step(Self, UInt64) -> RecoveryStep
 pub fn RendererRecovery::record_failure(Self, UInt64, @diagnostics.FrameworkError) -> RecoveryStep
 pub fn RendererRecovery::record_success(Self) -> Unit
 pub fn RendererRecovery::state(Self) -> RendererState

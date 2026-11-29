@@ -168,3 +168,72 @@ test "run_window_with_recovery propagates non-recoverable present failures" {
   )
   assert_true(result is Err(_))
 }
+
+///|
+test "peek_step is side-effect-free and poll_timeout expiry still delivers Unavailable" {
+  let recovery = @app.RendererRecovery::new()
+  let err = recovery_test_error(@diagnostics.SurfaceLost, "present")
+  assert_true(recovery.on_loss(100UL, err))
+  assert_true(recovery.peek_step(2000UL) is @app.Exhausted(_))
+  assert_true(recovery.state() == @app.Recovering)
+  assert_true(recovery.peek_step(2000UL) is @app.Exhausted(_))
+  assert_true(recovery.state() == @app.Recovering)
+  assert_true(recovery.next_step(2000UL) is @app.Exhausted(_))
+  assert_true(recovery.state() == @app.Unavailable)
+  assert_true(recovery.peek_step(2000UL) is @app.AlreadyUnavailable)
+
+  let backend = @testing.ScriptedBackend::new(100.0, 50.0, 1.0).unwrap()
+  backend.fail_next_present(err)
+  let view = TestView::new()
+  view.close_on_close = true
+  let states : Array[@app.RendererState] = []
+  let state_errors : Array[@diagnostics.FrameworkError?] = []
+  let recover_calls = Ref(0)
+  // Clock sequence:
+  // 0: on_loss (0ms)
+  // 1: poll_timeout peek_step (0ms -> WaitMs(50))
+  // 2: next_step -> Attempt(1) (60ms)
+  // 3: record_failure (70ms -> WaitMs(130))
+  // 4: poll_timeout peek_step crosses deadline_ms=100 at 150ms (must NOT lose Unavailable!)
+  // 5+: next_step consumes Exhausted at 150ms and notifies Unavailable
+  let clocks : Array[UInt64] = [0UL, 0UL, 60UL, 70UL, 150UL, 150UL]
+  let clock_idx = Ref(0)
+  let config = @app.RecoveryConfig::new([50UL, 200UL], 100UL).unwrap()
+  let outcome = @app.run_window_with_recovery(
+    backend,
+    backend.window(),
+    view,
+    fn(_window) {
+      recover_calls.val += 1
+      Err(recovery_test_error(@diagnostics.SurfaceLost, "recover"))
+    },
+    fn() {
+      let i = clock_idx.val
+      clock_idx.val += 1
+      if i < clocks.length() {
+        clocks[i]
+      } else {
+        150UL
+      }
+    },
+    on_renderer_state=fn(state, state_err) {
+      states.push(state)
+      state_errors.push(state_err)
+      if state == @app.Unavailable {
+        ignore(backend.enqueue(@platform.CloseRequested, 1.0).unwrap())
+      }
+      Ok(@app.EventOutcome::none())
+    },
+    config~,
+    max_ticks=Some(20),
+  ).unwrap()
+  assert_true(outcome.reason() == @app.Destroyed)
+  assert_eq(recover_calls.val, 1)
+  assert_eq(states.length(), 2)
+  assert_true(states[0] == @app.Recovering)
+  assert_true(states[1] == @app.Unavailable)
+  match state_errors[1] {
+    Some(delivered) => assert_true(delivered.code() is @diagnostics.SurfaceLost)
+    None => fail("expected error payload with Unavailable notification")
+  }
+}

@@ -21,6 +21,7 @@ priv struct TaskCell {
   active : Ref[Bool]
   mut callback : TaskCallback?
   mut failure : @diagnostics.FrameworkError?
+  mut on_cancel : (() -> Unit)?
 }
 
 ///|
@@ -63,6 +64,12 @@ pub fn Task::cancel(self : Task) -> Bool {
     Queued => {
       self.cell.val.status = Cancelled
       self.cell.val.callback = None
+      let hook = self.cell.val.on_cancel
+      self.cell.val.on_cancel = None
+      match hook {
+        Some(notify) => notify()
+        None => ()
+      }
       true
     }
     Running => {
@@ -134,6 +141,12 @@ pub fn App::schedule_after(
         self.inner.val.next_task_id = id_value + 1
         self.inner.val.next_sequence = sequence + 1
         let task_id = TaskId::{ app_id: self.id(), value: id_value, }
+        let app = self
+        let on_cancel : (() -> Unit)? = if delay_ms == 0 {
+          Some(() => app.on_work_cancelled())
+        } else {
+          Some(() => app.on_timer_cancelled())
+        }
         let task = Task::{
           cell: Ref({
             id: task_id,
@@ -142,6 +155,7 @@ pub fn App::schedule_after(
             active: Ref(false),
             callback: Some(callback),
             failure: None,
+            on_cancel,
           }),
         }
         let scheduled = {
@@ -151,12 +165,7 @@ pub fn App::schedule_after(
         }
         if delay_ms == 0 {
           self.inner.val.work_queue.push(WorkItem::Task(scheduled))
-          self.inner.val.work_pushes_since_prune += 1
-          if self.inner.val.work_queue.length() >= 64 &&
-            self.inner.val.work_pushes_since_prune * 2 >=
-            self.inner.val.work_queue.length() {
-            self.compact_work_queue()
-          }
+          self.compact_work_queue_if_needed()
         } else {
           self.inner.val.timers.push(scheduled)
           match self.inner.val.next_timer_deadline {
@@ -167,12 +176,7 @@ pub fn App::schedule_after(
                 self.inner.val.next_timer_deadline = Some(scheduled.deadline_ms)
               }
           }
-          self.inner.val.timer_pushes_since_prune += 1
-          if self.inner.val.timers.length() >= 64 &&
-            self.inner.val.timer_pushes_since_prune * 2 >=
-            self.inner.val.timers.length() {
-            self.prune_cancelled_timers()
-          }
+          self.compact_timers_if_needed()
         }
         Ok(task)
       }
@@ -214,6 +218,7 @@ pub fn App::advance_time_by(
           )
         } else {
           self.inner.val.clock_ms += delta_ms
+          self.compact_timers_if_needed()
           self.promote_due_tasks()
           Ok(())
         }
@@ -267,6 +272,7 @@ pub fn App::run_ready(
     )
   } else {
     self.inner.val.draining = true
+    self.compact_timers_if_needed()
     self.promote_due_tasks()
     let mut processed = 0
     while processed < budget {
@@ -325,6 +331,37 @@ fn App::run_dispatched(self : App, callback : () -> Unit) -> Unit {
 }
 
 ///|
+fn App::on_work_cancelled(self : App) -> Unit {
+  self.inner.val.cancelled_work += 1
+  self.compact_work_queue_if_needed()
+}
+
+///|
+fn App::on_timer_cancelled(self : App) -> Unit {
+  self.inner.val.cancelled_timers += 1
+  self.compact_timers_if_needed()
+}
+
+///|
+fn App::compact_work_queue_if_needed(self : App) -> Unit {
+  let total = self.inner.val.work_queue.length()
+  let dead = self.inner.val.work_head + self.inner.val.cancelled_work
+  if total > 0 && (dead >= total || (total >= 32 && dead * 2 >= total)) {
+    self.compact_work_queue()
+  }
+}
+
+///|
+fn App::compact_timers_if_needed(self : App) -> Unit {
+  let total = self.inner.val.timers.length()
+  let cancelled = self.inner.val.cancelled_timers
+  if total > 0 &&
+    (cancelled >= total || (total >= 32 && cancelled * 2 >= total)) {
+    self.prune_cancelled_timers()
+  }
+}
+
+///|
 fn App::compact_work_queue(self : App) -> Unit {
   let queue = self.inner.val.work_queue
   let kept : Array[WorkItem] = []
@@ -345,7 +382,7 @@ fn App::compact_work_queue(self : App) -> Unit {
     queue.push(item)
   }
   self.inner.val.work_head = 0
-  self.inner.val.work_pushes_since_prune = 0
+  self.inner.val.cancelled_work = 0
 }
 
 ///|
@@ -354,15 +391,20 @@ fn App::advance_past_cancelled_work(self : App) -> Unit {
   let mut head = self.inner.val.work_head
   while head < queue.length() {
     match queue[head] {
-      Task(scheduled) if !(scheduled.task.cell.val.status is Queued) =>
+      Task(scheduled) if !(scheduled.task.cell.val.status is Queued) => {
+        if scheduled.task.cell.val.status is Cancelled &&
+          self.inner.val.cancelled_work > 0 {
+          self.inner.val.cancelled_work -= 1
+        }
         head += 1
+      }
       _ => break
     }
   }
   if head >= queue.length() {
     queue.clear()
     self.inner.val.work_head = 0
-    self.inner.val.work_pushes_since_prune = 0
+    self.inner.val.cancelled_work = 0
   } else {
     self.inner.val.work_head = head
   }
@@ -387,12 +429,10 @@ fn App::pop_live_work(self : App) -> WorkItem? {
     if next_head >= queue.length() {
       queue.clear()
       self.inner.val.work_head = 0
-      self.inner.val.work_pushes_since_prune = 0
+      self.inner.val.cancelled_work = 0
     } else {
       self.inner.val.work_head = next_head
-      if next_head >= 64 && next_head * 2 >= queue.length() {
-        self.compact_work_queue()
-      }
+      self.compact_work_queue_if_needed()
     }
     Some(item)
   }
@@ -429,7 +469,7 @@ fn App::promote_due_tasks(self : App) -> Unit {
     timers.push(scheduled)
   }
   self.inner.val.next_timer_deadline = min_deadline
-  self.inner.val.timer_pushes_since_prune = 0
+  self.inner.val.cancelled_timers = 0
   if due.length() > 1 {
     due.sort_by(fn(a, b) {
       if a.deadline_ms < b.deadline_ms {
@@ -445,7 +485,9 @@ fn App::promote_due_tasks(self : App) -> Unit {
       }
     })
   }
+  let app = self
   for scheduled in due {
+    scheduled.task.cell.val.on_cancel = Some(() => app.on_work_cancelled())
     self.inner.val.work_queue.push(WorkItem::Task(scheduled))
   }
 }
@@ -472,7 +514,7 @@ fn App::prune_cancelled_timers(self : App) -> Unit {
     timers.push(scheduled)
   }
   self.inner.val.next_timer_deadline = min_deadline
-  self.inner.val.timer_pushes_since_prune = 0
+  self.inner.val.cancelled_timers = 0
 }
 
 ///|
@@ -481,6 +523,7 @@ fn App::run_task(self : App, scheduled : ScheduledTask) -> Unit {
   if task.cell.val.status is Queued && self.inner.val.lifecycle is Running {
     task.cell.val.status = Running
     task.cell.val.active.val = true
+    task.cell.val.on_cancel = None
     self.inner.val.current_task = Some(task)
     let context = TaskContext::{
       id: task.cell.val.id,
@@ -527,21 +570,24 @@ fn App::cancel_all_tasks(self : App) -> Unit {
     Some(task) => ignore(task.cancel())
     None => ()
   }
-  for scheduled in self.inner.val.timers {
-    ignore(scheduled.task.cancel())
-  }
+  let timers = self.inner.val.timers.copy()
   self.inner.val.timers.clear()
   self.inner.val.next_timer_deadline = None
-  self.inner.val.timer_pushes_since_prune = 0
+  self.inner.val.cancelled_timers = 0
+  for scheduled in timers {
+    scheduled.task.cell.val.on_cancel = None
+    ignore(scheduled.task.cancel())
+  }
   let queue = self.inner.val.work_queue
   let kept : Array[WorkItem] = []
+  let tasks_to_cancel : Array[Task] = []
   let mut index = self.inner.val.work_head
   while index < queue.length() {
     let item = queue[index]
     match item {
       Notification(_) | StopEntities => kept.push(item)
       DeferredUpdate(_) => ()
-      Task(scheduled) => ignore(scheduled.task.cancel())
+      Task(scheduled) => tasks_to_cancel.push(scheduled.task)
     }
     index += 1
   }
@@ -550,5 +596,9 @@ fn App::cancel_all_tasks(self : App) -> Unit {
     queue.push(item)
   }
   self.inner.val.work_head = 0
-  self.inner.val.work_pushes_since_prune = 0
+  self.inner.val.cancelled_work = 0
+  for task in tasks_to_cancel {
+    task.cell.val.on_cancel = None
+    ignore(task.cancel())
+  }
 }

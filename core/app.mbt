@@ -23,8 +23,8 @@ priv struct AppInner {
   timers : Array[ScheduledTask]
   work_queue : Array[WorkItem]
   mut work_head : Int32
-  mut work_pushes_since_prune : Int32
-  mut timer_pushes_since_prune : Int32
+  mut cancelled_work : Int32
+  mut cancelled_timers : Int32
   mut next_timer_deadline : UInt64?
   diagnostics : @diagnostics.DiagnosticSink
 }
@@ -88,8 +88,8 @@ pub fn App::new() -> Result[App, @diagnostics.FrameworkError] {
               timers: [],
               work_queue: [],
               work_head: 0,
-              work_pushes_since_prune: 0,
-              timer_pushes_since_prune: 0,
+              cancelled_work: 0,
+              cancelled_timers: 0,
               next_timer_deadline: None,
               diagnostics,
             }),
@@ -269,8 +269,8 @@ fn App::clear_runtime_storage(self : App) -> Unit {
   self.inner.val.timers.clear()
   self.inner.val.work_queue.clear()
   self.inner.val.work_head = 0
-  self.inner.val.work_pushes_since_prune = 0
-  self.inner.val.timer_pushes_since_prune = 0
+  self.inner.val.cancelled_work = 0
+  self.inner.val.cancelled_timers = 0
   self.inner.val.next_timer_deadline = None
 }
 

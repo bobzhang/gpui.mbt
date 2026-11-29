@@ -49,32 +49,59 @@ priv struct ManagedWindow[V] {
 }
 
 ///|
-fn[B : @platform.Backend, V] apply_managed_outcome(
+fn[B : @platform.Backend, V] close_managed_window(
   backend : B,
   state : ManagedWindow[V],
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  state.dirty = false
+  if !state.destroyed && !state.closing {
+    match backend.destroy_window(state.id) {
+      Err(error) => return Err(error)
+      Ok(_) => ()
+    }
+    state.closing = true
+  }
+  Ok(())
+}
+
+///|
+fn[B : @platform.Backend, V] begin_app_exit(
+  backend : B,
+  states : Array[ManagedWindow[V]],
+  exiting : Ref[Bool],
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  if !exiting.val {
+    match backend.request_exit() {
+      Err(error) => return Err(error)
+      Ok(_) => ()
+    }
+    exiting.val = true
+  }
+  for target in states {
+    match close_managed_window(backend, target) {
+      Err(error) => return Err(error)
+      Ok(_) => ()
+    }
+  }
+  Ok(())
+}
+
+///|
+fn[B : @platform.Backend, V] apply_managed_outcome(
+  backend : B,
+  states : Array[ManagedWindow[V]],
+  state : ManagedWindow[V],
   outcome : EventOutcome,
-  exit_sent : Ref[Bool],
+  exiting : Ref[Bool],
 ) -> Result[Unit, @diagnostics.FrameworkError] {
   if outcome.exit {
-    if !exit_sent.val {
-      match backend.request_exit() {
-        Err(error) => return Err(error)
-        Ok(_) => ()
-      }
-      exit_sent.val = true
-    }
-    match backend.destroy_window(state.id) {
-      Err(error) => return Err(error)
-      Ok(_) => ()
-    }
-    state.closing = true
+    return begin_app_exit(backend, states, exiting)
   } else if outcome.close {
-    match backend.destroy_window(state.id) {
-      Err(error) => return Err(error)
-      Ok(_) => ()
-    }
-    state.closing = true
-  } else if outcome.repaint {
+    return close_managed_window(backend, state)
+  } else if outcome.repaint &&
+    !exiting.val &&
+    !state.closing &&
+    !state.destroyed {
     state.dirty = true
   }
   Ok(())
@@ -127,7 +154,7 @@ pub fn[B : @platform.Backend, V : WindowView] run_windows(
   let mut total_events = 0
   let mut destroyed_windows = 0
   let mut ticks = 0
-  let exit_sent = Ref(false)
+  let exiting = Ref(false)
   while destroyed_windows < states.length() {
     if max_ticks is Some(limit) && ticks >= limit {
       return Ok({
@@ -163,7 +190,7 @@ pub fn[B : @platform.Backend, V : WindowView] run_windows(
           Err(error) => return Err(error)
           Ok(value) => value
         }
-        match apply_managed_outcome(backend, state, outcome, exit_sent) {
+        match apply_managed_outcome(backend, states, state, outcome, exiting) {
           Err(error) => return Err(error)
           Ok(_) => ()
         }
@@ -178,7 +205,8 @@ pub fn[B : @platform.Backend, V : WindowView] run_windows(
               Err(error) => return Err(error)
               Ok(value) => value
             }
-            match apply_managed_outcome(backend, state, outcome, exit_sent) {
+            match
+              apply_managed_outcome(backend, states, state, outcome, exiting) {
               Err(error) => return Err(error)
               Ok(_) => ()
             }
@@ -218,7 +246,8 @@ pub fn[B : @platform.Backend, V : WindowView] run_windows(
             Err(error) => return Err(error)
             Ok(value) => value
           }
-          match apply_managed_outcome(backend, state, outcome, exit_sent) {
+          match
+            apply_managed_outcome(backend, states, state, outcome, exiting) {
             Err(error) => return Err(error)
             Ok(_) => ()
           }
@@ -234,7 +263,8 @@ pub fn[B : @platform.Backend, V : WindowView] run_windows(
                 Err(error) => return Err(error)
                 Ok(value) => value
               }
-              match apply_managed_outcome(backend, state, outcome, exit_sent) {
+              match
+                apply_managed_outcome(backend, states, state, outcome, exiting) {
                 Err(error) => return Err(error)
                 Ok(_) => ()
               }

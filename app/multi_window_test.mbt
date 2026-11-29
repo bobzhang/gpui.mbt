@@ -106,3 +106,54 @@ test "run_windows honors MaxTicks and rejects regressing sequences per window" {
   )
   assert_true(result is Err(_))
 }
+
+///|
+test "run_windows exit destroys idle sibling windows and waits for all Destroyed ACKs" {
+  let backend = @testing.ScriptedBackend::new(120.0, 80.0, 1.0).unwrap()
+  let w1 = backend.window()
+  let w2 = backend.add_window(200.0, 100.0, 1.0).unwrap()
+  let w3 = backend.add_window(240.0, 120.0, 2.0).unwrap()
+  let v1 = { ..TestView::new(), after: @app.EventOutcome::exit(), }
+  let idle_v2 = TestView::new()
+  let idle_v3 = TestView::new()
+
+  let outcome = @app.run_windows(
+    backend,
+    [(w1, v1), (w2, idle_v2), (w3, idle_v3)],
+    max_ticks=Some(20),
+  ).unwrap()
+  assert_true(outcome.reason() == @app.Destroyed)
+  assert_eq(outcome.destroyed_windows(), 3)
+  assert_eq(outcome.remaining_windows(), 0)
+  assert_eq(backend.request_exit_count(), 1)
+  assert_eq(backend.destroy_count_for(w1), 1)
+  assert_eq(backend.destroy_count_for(w2), 1)
+  assert_eq(backend.destroy_count_for(w3), 1)
+
+  // When w1 is already closing (waiting for Destroyed ACK) and w2 triggers exit,
+  // w1 must not be destroyed twice and run_windows waits for both Destroyed ACKs.
+  let ack_backend = @testing.ScriptedBackend::new(100.0, 60.0, 1.0).unwrap()
+  ack_backend.set_destroy_emits_destroyed(false)
+  let aw1 = ack_backend.window()
+  let aw2 = ack_backend.add_window(120.0, 70.0, 1.0).unwrap()
+  let av1 = TestView::new()
+  av1.close_on_close = true
+  let av2 = TestView::new()
+  av2.exit_on_exit = true
+  ignore(ack_backend.enqueue_for(aw1, @platform.CloseRequested, 1.0).unwrap())
+  ignore(ack_backend.enqueue_for(aw2, @platform.ExitRequested, 1.0).unwrap())
+  ignore(ack_backend.enqueue_for(aw1, @platform.Destroyed, 1.0).unwrap())
+  ignore(ack_backend.enqueue_for(aw2, @platform.Destroyed, 1.0).unwrap())
+
+  let ack_outcome = @app.run_windows(
+    ack_backend,
+    [(aw1, av1), (aw2, av2)],
+    max_ticks=Some(20),
+  ).unwrap()
+  assert_true(ack_outcome.reason() == @app.Destroyed)
+  assert_eq(ack_outcome.destroyed_windows(), 2)
+  assert_eq(ack_outcome.remaining_windows(), 0)
+  assert_eq(ack_backend.request_exit_count(), 1)
+  assert_eq(ack_backend.destroy_count_for(aw1), 1)
+  assert_eq(ack_backend.destroy_count_for(aw2), 1)
+}

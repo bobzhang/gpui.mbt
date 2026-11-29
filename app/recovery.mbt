@@ -145,9 +145,8 @@ pub fn RendererRecovery::begin_explicit_recovery(
 }
 
 ///|
-/// Compute the next recovery step for `now_ms`. Transitions to `Unavailable`
-/// once attempts or deadline are exhausted, emitting `Exhausted` once.
-pub fn RendererRecovery::next_step(
+/// Inspect the next recovery step for `now_ms` without mutating state.
+pub fn RendererRecovery::peek_step(
   self : RendererRecovery,
   now_ms : UInt64,
 ) -> RecoveryStep {
@@ -161,7 +160,6 @@ pub fn RendererRecovery::next_step(
       }
       if self.attempts >= self.config.backoff_ms.length() ||
         elapsed > self.config.deadline_ms {
-        self.state = Unavailable
         let err = match self.last_error {
           Some(value) => value
           None =>
@@ -184,6 +182,20 @@ pub fn RendererRecovery::next_step(
       }
     }
   }
+}
+
+///|
+/// Compute the next recovery step for `now_ms`. Transitions to `Unavailable`
+/// once attempts or deadline are exhausted, emitting `Exhausted` once.
+pub fn RendererRecovery::next_step(
+  self : RendererRecovery,
+  now_ms : UInt64,
+) -> RecoveryStep {
+  let step = self.peek_step(now_ms)
+  if step is Exhausted(_) {
+    self.state = Unavailable
+  }
+  step
 }
 
 ///|
@@ -262,6 +274,30 @@ fn clamp_recovery_wait_ms(timeout_ms : Int32, wait_ms : UInt64) -> Int32 {
 }
 
 ///|
+fn[B : @platform.Backend] handle_recovery_exhausted(
+  backend : B,
+  window : @platform.WindowId,
+  exhausted_err : @diagnostics.FrameworkError,
+  on_renderer_state : (RendererState, @diagnostics.FrameworkError?) -> Result[
+    EventOutcome,
+    @diagnostics.FrameworkError,
+  ],
+  closing : Ref[Bool],
+  dirty : Ref[Bool],
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  dirty.val = false
+  notify_renderer_state(
+    backend,
+    window,
+    Unavailable,
+    Some(exhausted_err),
+    on_renderer_state,
+    closing,
+    dirty,
+  )
+}
+
+///|
 /// Run one window with automatic bounded recovery when `present` fails with
 /// `SurfaceLost` or `DeviceLost`. On exhaustion, transitions to `Unavailable`
 /// and keeps the application alive so it can report failure and close cleanly.
@@ -328,41 +364,26 @@ pub fn[B : @platform.Backend, V : WindowView] run_window_with_recovery(
             }
             Err(err) =>
               match recovery.record_failure(now_ms(), err) {
-                Exhausted(exhausted_err) => {
-                  dirty.val = false
+                Exhausted(exhausted_err) =>
                   match
-                    notify_renderer_state(
-                      backend,
-                      window,
-                      Unavailable,
-                      Some(exhausted_err),
-                      on_renderer_state,
-                      closing,
+                    handle_recovery_exhausted(
+                      backend, window, exhausted_err, on_renderer_state, closing,
                       dirty,
                     ) {
                     Err(error) => return Err(error)
                     Ok(_) => ()
                   }
-                }
                 _ => ()
               }
           }
-        Exhausted(exhausted_err) => {
-          dirty.val = false
+        Exhausted(exhausted_err) =>
           match
-            notify_renderer_state(
-              backend,
-              window,
-              Unavailable,
-              Some(exhausted_err),
-              on_renderer_state,
-              closing,
-              dirty,
+            handle_recovery_exhausted(
+              backend, window, exhausted_err, on_renderer_state, closing, dirty,
             ) {
             Err(error) => return Err(error)
             Ok(_) => ()
           }
-        }
         WaitMs(_) | AlreadyUnavailable => ()
       }
     }
@@ -418,7 +439,7 @@ pub fn[B : @platform.Backend, V : WindowView] run_window_with_recovery(
       dirty.val = false
     }
     let poll_timeout = if !closing.val && recovery.state() is Recovering {
-      match recovery.next_step(now_ms()) {
+      match recovery.peek_step(now_ms()) {
         Attempt(_) | Exhausted(_) => 0
         WaitMs(wait_ms) => clamp_recovery_wait_ms(timeout_ms, wait_ms)
         AlreadyUnavailable => timeout_ms

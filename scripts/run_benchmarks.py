@@ -18,6 +18,21 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SAMPLES = 30
 DEFAULT_WARMUP = 5
 DEFAULT_THRESHOLD_RATIO = 0.10
+EXPECTED_WORKLOADS = (
+    "layout.large_tree",
+    "layout.auto_nested",
+    "scene.steady_frame",
+    "core.entity_churn",
+    "core.scheduler_churn",
+    "text.multilingual_edit",
+)
+ENVIRONMENT_KEYS = (
+    "platform",
+    "machine",
+    "moon_version",
+    "target",
+    "warmup",
+)
 
 
 def nearest_rank_percentile(samples: list[int], fraction: float) -> int:
@@ -81,42 +96,174 @@ def parse_benchmark_output(stdout_text: str) -> dict[str, dict[str, Any]]:
     return workloads
 
 
+def _is_valid_int(value: Any, *, minimum: int = 0) -> bool:
+    return not isinstance(value, bool) and isinstance(value, int) and value >= minimum
+
+
+def _validate_workload_entry(
+    name: str,
+    entry: Any,
+    *,
+    require_positive_percentiles: bool,
+) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(entry, dict):
+        return [f"workload {name!r} entry is not an object"]
+    samples = entry.get("samples_ns")
+    if not isinstance(samples, list) or len(samples) < DEFAULT_SAMPLES:
+        count = len(samples) if isinstance(samples, list) else "missing"
+        errors.append(
+            f"workload {name!r} has insufficient samples ({count} < {DEFAULT_SAMPLES})"
+        )
+        return errors
+    for value in samples:
+        if not _is_valid_int(value, minimum=0):
+            errors.append(f"workload {name!r} has invalid sample value {value!r}")
+            return errors
+    if entry.get("sample_count") != len(samples):
+        errors.append(
+            f"workload {name!r} sample_count mismatch ({entry.get('sample_count')!r} != {len(samples)})"
+        )
+    if not _is_valid_int(entry.get("checksum"), minimum=-9223372036854775808):
+        errors.append(f"workload {name!r} missing valid integer checksum")
+    expected_stats = {
+        "min_ns": min(samples),
+        "max_ns": max(samples),
+        "p50_ns": nearest_rank_percentile(samples, 0.50),
+        "p95_ns": nearest_rank_percentile(samples, 0.95),
+    }
+    for key, expected in expected_stats.items():
+        actual = entry.get(key)
+        if isinstance(actual, bool) or actual != expected:
+            errors.append(
+                f"workload {name!r} {key} mismatch ({actual!r} != {expected!r})"
+            )
+    if require_positive_percentiles and (
+        expected_stats["p50_ns"] <= 0 or expected_stats["p95_ns"] <= 0
+    ):
+        errors.append(f"workload {name!r} baseline must have positive p50_ns and p95_ns")
+    return errors
+
+
+def _compute_measurement_status(workloads: dict[str, dict[str, Any]]) -> str:
+    if set(workloads.keys()) != set(EXPECTED_WORKLOADS):
+        return "incomplete"
+    for name in EXPECTED_WORKLOADS:
+        if _validate_workload_entry(
+            name,
+            workloads[name],
+            require_positive_percentiles=False,
+        ):
+            return "incomplete"
+    return "complete"
+
+
+def _validate_report_for_comparison(report: Any, label: str) -> list[str]:
+    if not isinstance(report, dict):
+        return [f"{label} report is not a JSON object"]
+    errors: list[str] = []
+    if report.get("schema_version") != 1:
+        errors.append(f"{label} report has unsupported schema_version {report.get('schema_version')!r}")
+    if report.get("measurement_status") != "complete":
+        errors.append(f"{label} measurement_status is {report.get('measurement_status')!r}, expected 'complete'")
+    if report.get("target") != "native":
+        errors.append(f"{label} target is {report.get('target')!r}, expected 'native'")
+    for key in ("platform", "machine", "moon_version"):
+        val = report.get(key)
+        if not isinstance(val, str) or not val.strip():
+            errors.append(f"{label} missing environment field {key!r}")
+        elif val.strip().lower().startswith(("unknown", "unavailable")):
+            errors.append(f"{label} has unusable environment field {key}={val!r}")
+    if not _is_valid_int(report.get("warmup"), minimum=1):
+        errors.append(f"{label} has invalid warmup {report.get('warmup')!r}")
+
+    workloads = report.get("workloads")
+    if not isinstance(workloads, dict):
+        errors.append(f"{label} report missing 'workloads' object")
+        return errors
+    missing = [name for name in EXPECTED_WORKLOADS if name not in workloads]
+    extra = sorted(set(workloads.keys()) - set(EXPECTED_WORKLOADS))
+    if missing:
+        errors.append(f"{label} missing expected workloads: {', '.join(missing)}")
+    if extra:
+        errors.append(f"{label} contains unexpected workloads: {', '.join(extra)}")
+    for name in EXPECTED_WORKLOADS:
+        if name in workloads:
+            errors.extend(
+                [
+                    f"{label} {msg}"
+                    for msg in _validate_workload_entry(
+                        name,
+                        workloads[name],
+                        require_positive_percentiles=(label == "baseline"),
+                    )
+                ]
+            )
+    return errors
+
+
 def compare_against_baseline(
-    workloads: dict[str, dict[str, Any]],
+    current_report: dict[str, Any],
     baseline_report: dict[str, Any],
     threshold_ratio: float = DEFAULT_THRESHOLD_RATIO,
-) -> tuple[str, list[dict[str, Any]]]:
-    baseline_workloads = baseline_report.get("workloads")
-    if not isinstance(baseline_workloads, dict):
-        raise ValueError("baseline JSON missing 'workloads' object")
+) -> tuple[str, list[dict[str, Any]], list[str]]:
+    comparison_errors: list[str] = []
+    comparison_errors.extend(_validate_report_for_comparison(current_report, "current"))
+    comparison_errors.extend(_validate_report_for_comparison(baseline_report, "baseline"))
+
+    for key in ENVIRONMENT_KEYS:
+        curr_val = current_report.get(key)
+        base_val = baseline_report.get(key)
+        if curr_val != base_val:
+            comparison_errors.append(
+                f"environment/toolchain mismatch for {key!r}: current={curr_val!r}, baseline={base_val!r}"
+            )
+
+    current_workloads = current_report.get("workloads") if isinstance(current_report, dict) else None
+    baseline_workloads = baseline_report.get("workloads") if isinstance(baseline_report, dict) else None
+    curr_map = current_workloads if isinstance(current_workloads, dict) else {}
+    base_map = baseline_workloads if isinstance(baseline_workloads, dict) else {}
+
     max_factor = Fraction(1) + Fraction(str(threshold_ratio))
     comparisons: list[dict[str, Any]] = []
     any_regression = False
 
-    for name, current in sorted(workloads.items()):
-        base = baseline_workloads.get(name)
+    all_names = sorted(set(EXPECTED_WORKLOADS) | set(curr_map.keys()) | set(base_map.keys()))
+    for name in all_names:
+        current = curr_map.get(name)
+        base = base_map.get(name)
+        if not isinstance(current, dict) and not isinstance(base, dict):
+            comparisons.append({"workload": name, "status": "missing_in_both"})
+            continue
+        if not isinstance(current, dict):
+            comparisons.append({"workload": name, "status": "missing_in_current"})
+            continue
         if not isinstance(base, dict):
-            any_regression = True
+            comparisons.append({"workload": name, "status": "missing_in_baseline"})
+            continue
+
+        curr_err = _validate_workload_entry(name, current, require_positive_percentiles=False)
+        base_err = _validate_workload_entry(name, base, require_positive_percentiles=True)
+        if curr_err or base_err:
+            comparisons.append({"workload": name, "status": "invalid_samples"})
+            continue
+
+        if current["checksum"] != base["checksum"]:
+            comparison_errors.append(
+                f"checksum mismatch for workload {name!r}: current={current['checksum']!r}, baseline={base['checksum']!r}"
+            )
             comparisons.append(
                 {
                     "workload": name,
-                    "status": "missing_in_baseline",
+                    "status": "checksum_mismatch",
+                    "baseline_checksum": base["checksum"],
+                    "current_checksum": current["checksum"],
                 }
             )
             continue
-        base_p50 = base.get("p50_ns")
-        base_p95 = base.get("p95_ns")
-        if (
-            isinstance(base_p50, bool)
-            or not isinstance(base_p50, int)
-            or base_p50 <= 0
-            or isinstance(base_p95, bool)
-            or not isinstance(base_p95, int)
-            or base_p95 <= 0
-        ):
-            raise ValueError(f"baseline {name!r} has invalid positive p50_ns/p95_ns")
-        p50_regressed = Fraction(current["p50_ns"], base_p50) > max_factor
-        p95_regressed = Fraction(current["p95_ns"], base_p95) > max_factor
+
+        p50_regressed = Fraction(current["p50_ns"], base["p50_ns"]) > max_factor
+        p95_regressed = Fraction(current["p95_ns"], base["p95_ns"]) > max_factor
         regressed = p50_regressed or p95_regressed
         if regressed:
             any_regression = True
@@ -124,16 +271,19 @@ def compare_against_baseline(
             {
                 "workload": name,
                 "status": "regressed" if regressed else "pass",
-                "baseline_p50_ns": base_p50,
+                "baseline_p50_ns": base["p50_ns"],
                 "current_p50_ns": current["p50_ns"],
-                "p50_ratio": round(current["p50_ns"] / base_p50, 4),
-                "baseline_p95_ns": base_p95,
+                "p50_ratio": round(current["p50_ns"] / base["p50_ns"], 4),
+                "baseline_p95_ns": base["p95_ns"],
                 "current_p95_ns": current["p95_ns"],
-                "p95_ratio": round(current["p95_ns"] / base_p95, 4),
+                "p95_ratio": round(current["p95_ns"] / base["p95_ns"], 4),
                 "threshold_ratio": threshold_ratio,
             }
         )
-    return ("regressed" if any_regression else "pass", comparisons)
+
+    if comparison_errors:
+        return ("incomparable", comparisons, comparison_errors)
+    return ("regressed" if any_regression else "pass", comparisons, [])
 
 
 def _capture_command(cmd: list[str], cwd: Path) -> str:
@@ -162,29 +312,34 @@ def build_report(
     baseline_report: dict[str, Any] | None = None,
     threshold_ratio: float = DEFAULT_THRESHOLD_RATIO,
 ) -> dict[str, Any]:
-    if baseline_report is None:
-        baseline_status = "no_baseline"
-        comparisons: list[dict[str, Any]] = []
-    else:
-        baseline_status, comparisons = compare_against_baseline(
-            workloads,
-            baseline_report,
-            threshold_ratio=threshold_ratio,
-        )
-    return {
+    measurement_status = _compute_measurement_status(workloads)
+    report: dict[str, Any] = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "git_revision": _capture_command(["git", "rev-parse", "HEAD"], root),
         "platform": platform.system().lower(),
         "machine": platform.machine(),
         "moon_version": _capture_command(["moon", "version"], root),
+        "target": "native",
         "samples": samples,
         "warmup": warmup,
-        "baseline_status": baseline_status,
+        "measurement_status": measurement_status,
+        "baseline_status": "no_baseline",
         "threshold_ratio": threshold_ratio,
-        "comparisons": comparisons,
+        "comparison_errors": [],
+        "comparisons": [],
         "workloads": workloads,
     }
+    if baseline_report is not None:
+        baseline_status, comparisons, comparison_errors = compare_against_baseline(
+            report,
+            baseline_report,
+            threshold_ratio=threshold_ratio,
+        )
+        report["baseline_status"] = baseline_status
+        report["comparisons"] = comparisons
+        report["comparison_errors"] = comparison_errors
+    return report
 
 
 def invoke_benchmark_binary(
@@ -280,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         sys.stdout.write(rendered)
 
-    if report["baseline_status"] == "regressed":
+    if report["baseline_status"] in ("regressed", "incomparable"):
         return 1
     return 0
 

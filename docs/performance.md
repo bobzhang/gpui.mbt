@@ -123,8 +123,11 @@ deterministic headless workloads (`layout.large_tree`, `layout.auto_nested`,
 ([testing/benchmarks/clock.c](../testing/benchmarks/clock.c)).
 
 [scripts/run_benchmarks.py](../scripts/run_benchmarks.py) runs the suite with
-at least 30 measured samples after 5 warmups, records all raw durations,
-computes nearest-rank `p50_ns` / `p95_ns` / `min_ns` / `max_ns` alongside host
-and git provenance, defaults `baseline_status` to `no_baseline`, and fails when
-an explicit `--baseline` comparison exceeds a 10% slowdown on median or p95
-latency.
+at least 30 measured samples after 5 warmups, records all raw durations and
+`measurement_status` (`complete` only when all six workloads have at least 30
+valid samples), computes nearest-rank `p50_ns` / `p95_ns` / `min_ns` / `max_ns`
+alongside host/toolchain provenance, defaults `baseline_status` to `no_baseline`,
+marks incomplete/mismatched reports (`missing` workloads, `< 30` samples,
+summary/checksum mismatches, or host/toolchain drift) as `incomparable`
+(exiting non-zero), and fails with `regressed` when a complete comparable run
+exceeds a 10% slowdown on median or p95 latency.
