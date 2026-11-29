@@ -112,3 +112,19 @@ a confirmed regression only when p50 or p95 exceeds the threshold in both runs;
 one-run spikes remain inconclusive. Replayed logs are marked unverified and
 cannot serve as performance evidence. CI does not currently compare against a
 reviewed baseline, so this report does not promote the release ledger.
+
+### Headless microbenchmark suite
+
+To track scaling and hot-path regressions independently of native GUI compositors,
+[testing/benchmarks/main.mbt](../testing/benchmarks/main.mbt) provides six
+deterministic headless workloads (`layout.large_tree`, `layout.auto_nested`,
+`scene.steady_frame`, `core.entity_churn`, `core.scheduler_churn`, and
+`text.multilingual_edit`) timed with a portable monotonic nanosecond clock
+([testing/benchmarks/clock.c](../testing/benchmarks/clock.c)).
+
+[scripts/run_benchmarks.py](../scripts/run_benchmarks.py) runs the suite with
+at least 30 measured samples after 5 warmups, records all raw durations,
+computes nearest-rank `p50_ns` / `p95_ns` / `min_ns` / `max_ns` alongside host
+and git provenance, defaults `baseline_status` to `no_baseline`, and fails when
+an explicit `--baseline` comparison exceeds a 10% slowdown on median or p95
+latency.
