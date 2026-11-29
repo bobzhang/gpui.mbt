@@ -117,6 +117,20 @@ pub fn[T : @text_host.TextInputHost] MacosTextFieldHost::pump(
   if self.ended {
     return Err(Ended)
   }
+  let session_field = self.session.snapshot().field()
+  if !session_field.is_composing() &&
+    !self.field.is_composing() &&
+    session_field.revision() != self.field.revision() {
+    match
+      self.session.rebind(
+        self.binding.window(),
+        self.session.snapshot().root_id(),
+        self.field,
+      ) {
+      Err(error) => return Err(Adapter(@text_adapter.Session(error)))
+      Ok(_) => ()
+    }
+  }
   let adapter = self.adapter
   let measure = fn(candidate : @text.TextDocument) {
     adapter.measure(candidate)
@@ -147,6 +161,67 @@ pub fn[T : @text_host.TextInputHost] MacosTextFieldHost::pump(
       Ok(outcome)
     }
   }
+}
+
+///|
+/// Route one ordinary input event (navigation, selection, word editing, pointer
+/// click, etc.) through the held field and keep the text session and caret
+/// synchronized when idle.
+pub fn[T : @text_host.TextInputHost] MacosTextFieldHost::handle_input(
+  self : MacosTextFieldHost,
+  host : T,
+  event : @primitives.InputEvent,
+) -> Result[@text_field.TextFieldAction?, MacosTextFieldHostError] {
+  if self.ended {
+    return Err(Ended)
+  }
+  let previous_revision = self.field.revision()
+  let adapter = self.adapter
+  let measure = fn(candidate : @text.TextDocument) {
+    adapter.measure(candidate)
+  }
+  let admit = fn(
+    candidate : @text.TextDocument,
+    measurement : @text_layout.TextMeasurement,
+  ) {
+    adapter.admit(candidate, measurement)
+  }
+  let hit = fn(candidate : @text.TextDocument, point : @primitives.Point) {
+    adapter.hit(candidate, point)
+  }
+  let (next_field, action) = match
+    self.field.handle_input(event, measure, admit, hit) {
+    Err(error) => return Err(Field(error))
+    Ok(value) => value
+  }
+  self.field = next_field
+  if next_field.revision() != previous_revision && !next_field.is_composing() {
+    match
+      self.session.rebind(
+        self.binding.window(),
+        self.session.snapshot().root_id(),
+        next_field,
+      ) {
+      Err(error) => return Err(Adapter(@text_adapter.Session(error)))
+      Ok(_) => ()
+    }
+    match next_field.caret_rect() {
+      Err(_) => ()
+      Ok(caret) =>
+        match
+          host.update_text_input(
+            self.binding.epoch(),
+            @text_host.TextInputState::new(
+              next_field.committed_document(),
+              caret,
+            ),
+          ) {
+          Err(error) => return Err(Adapter(@text_adapter.Host(error)))
+          Ok(_) => ()
+        }
+    }
+  }
+  Ok(action)
 }
 
 ///|

@@ -1,5 +1,6 @@
 ///|
 /// Errors from the bounded DirectWrite geometry and grayscale raster adapter.
+#derive(Eq)
 pub(all) enum WindowsTextError {
   InvalidFontSize
   InvalidCoordinates
@@ -15,7 +16,7 @@ pub(all) enum WindowsTextError {
   NativeFailure
   InvalidNativeOutput
   UnsupportedPlatform
-} derive(Eq)
+}
 
 ///|
 pub extend WindowsTextError with Eq::{not_equal, equal}

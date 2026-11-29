@@ -194,3 +194,40 @@ test "shift-command-K remains available to the background app" {
   assert_false(session.is_open())
   assert_eq(session.background_keys.val, 1)
 }
+
+///|
+test "pointer clicks during active composition are consumed without failing" {
+  let session = match mac_palette_test_session() {
+    Some(value) => value
+    None => return
+  }
+  assert_true(mac_palette_test_open(session).unwrap())
+  let composing = session.palette
+    .field()
+    .update_composition(
+      "にほん",
+      @text.TextSelection::new(3, 3).unwrap(),
+      mac_palette_measure,
+      mac_palette_admit,
+    )
+    .unwrap()
+  session.palette.install_field(composing).unwrap()
+  assert_true(session.palette.field().is_composing())
+  let click = @primitives.PointerButtonPressed(
+    position=@primitives.Point::new(80.0, 100.0).unwrap(),
+    button=@primitives.Primary,
+    modifiers=@primitives.Modifiers::none(),
+  )
+  assert_true(session.handle_input(click).unwrap())
+  assert_true(session.is_open())
+  assert_true(session.palette.field().is_composing())
+  let double_click = @primitives.PointerButtonMultiClick(
+    position=@primitives.Point::new(80.0, 100.0).unwrap(),
+    button=@primitives.Primary,
+    modifiers=@primitives.Modifiers::none(),
+    click_count=2,
+  )
+  assert_true(session.handle_input(double_click).unwrap())
+  assert_true(session.is_open())
+  assert_true(session.palette.field().is_composing())
+}

@@ -14,15 +14,15 @@ import {
 }
 
 // Values
-pub const MAX_COMMANDS : Int = 128
+pub const MAX_COMMANDS : Int32 = 128
 
-pub const MAX_COMMAND_ID_BYTES : Int = 64
+pub const MAX_COMMAND_ID_BYTES : Int32 = 64
 
-pub const MAX_COMMAND_LABEL_BYTES : Int = 128
+pub const MAX_COMMAND_LABEL_BYTES : Int32 = 128
 
-pub const MAX_QUERY_BYTES : Int = 256
+pub const MAX_QUERY_BYTES : Int32 = 256
 
-pub const VISIBLE_ROWS : Int = 8
+pub const VISIBLE_ROWS : Int32 = 8
 
 // Errors
 
@@ -40,16 +40,16 @@ pub struct CommandPalette {
 }
 pub fn CommandPalette::blur(Self) -> Result[PaletteEffect, PaletteError]
 pub fn CommandPalette::field(Self) -> @text_field.TextField
-pub fn CommandPalette::finish_close(Self, Int, @ref.Ref[@element.ElementTree]) -> Result[Unit, PaletteError]
+pub fn CommandPalette::finish_close(Self, Int32, @ref.Ref[@element.ElementTree]) -> Result[Unit, PaletteError]
 pub fn CommandPalette::handle_input(Self, @primitives.InputEvent, (@text.TextDocument) -> Result[@text_layout.TextMeasurement, @text_field.TextFieldError], (@text.TextDocument, @text_layout.TextMeasurement) -> Result[Unit, @text_field.TextFieldError], (@text.TextDocument, @primitives.Point) -> Result[@text_layout.TextHit, @text_field.TextFieldError]) -> Result[PaletteInput, PaletteError]
 pub fn CommandPalette::install_field(Self, @text_field.TextField) -> Result[Unit, PaletteError]
-pub fn CommandPalette::install_field_at(Self, Int, @text_field.TextField) -> Result[Unit, PaletteError]
+pub fn CommandPalette::install_field_at(Self, Int32, @text_field.TextField) -> Result[Unit, PaletteError]
 pub fn CommandPalette::is_open(Self) -> Bool
 pub fn CommandPalette::new(@text_field.TextField, Array[PaletteCommand]) -> Result[Self, PaletteError]
 pub fn CommandPalette::open(Self, @ref.Ref[@element.ElementTree]) -> Result[Unit, PaletteError]
-pub fn CommandPalette::open_epoch(Self) -> Int
+pub fn CommandPalette::open_epoch(Self) -> Int32
 pub fn CommandPalette::picker(Self) -> Picker
-pub fn CommandPalette::retire_key_guard(Self, Int) -> Unit
+pub fn CommandPalette::retire_key_guard(Self, Int32) -> Unit
 pub fn CommandPalette::semantics(Self) -> PaletteSemantics
 
 pub struct PaletteCommand {
@@ -61,7 +61,7 @@ pub(all) enum PaletteEffect {
   None
   FieldAction(@text_field.TextFieldAction)
   CompositionCancelled
-  Closed(epoch~ : Int, command_id~ : String?)
+  Closed(epoch~ : Int32, command_id~ : String?)
 }
 
 pub(all) enum PaletteError {
@@ -92,7 +92,7 @@ pub struct PaletteSemantics {
   search_focused : Bool
   composing : Bool
   collection_role : String
-  total : Int
+  total : Int32
   active_id : String?
   options : Array[SemanticOption]
 }
@@ -101,16 +101,16 @@ pub struct Picker {
   // private fields
 }
 pub fn Picker::active_command(Self) -> CommandMetadata?
-pub fn Picker::active_index(Self) -> Int?
-pub fn Picker::command_at(Self, Int) -> CommandMetadata?
+pub fn Picker::active_index(Self) -> Int32?
+pub fn Picker::command_at(Self, Int32) -> CommandMetadata?
 pub fn Picker::filter(Self, String) -> Result[Self, PaletteError]
-pub fn Picker::match_count(Self) -> Int
-pub fn Picker::navigate(Self, Int) -> Self
+pub fn Picker::match_count(Self) -> Int32
+pub fn Picker::navigate(Self, Int32) -> Self
 pub fn Picker::new(Array[CommandMetadata]) -> Result[Self, PaletteError]
-pub fn Picker::paint_items(Self, UInt64, Int, @primitives.Rect, Double, (UInt64, CommandMetadata, @primitives.Point, Int) -> Result[@scene.SceneItem, PaletteError]) -> Result[(@scene.ClipChain, Array[@scene.SceneItem]), PaletteError]
+pub fn Picker::paint_items(Self, UInt64, Int32, @primitives.Rect, Double, (UInt64, CommandMetadata, @primitives.Point, Int32) -> Result[@scene.SceneItem, PaletteError]) -> Result[(@scene.ClipChain, Array[@scene.SceneItem]), PaletteError]
 pub fn Picker::query(Self) -> String
 pub fn Picker::visible_commands(Self) -> Array[CommandMetadata]
-pub fn Picker::visible_start(Self) -> Int
+pub fn Picker::visible_start(Self) -> Int32
 
 pub struct SemanticOption {
   id : String
@@ -118,7 +118,7 @@ pub struct SemanticOption {
   role : String
   selected : Bool
   disabled : Bool
-  index : Int
+  index : Int32
 }
 
 // Type aliases

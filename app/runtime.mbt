@@ -105,10 +105,11 @@ pub(open) trait WindowView {
 ///|
 /// Why the runtime stopped. `Destroyed` covers both an application close and a
 /// backend-initiated terminal event.
+#derive(Eq)
 pub(all) enum RunStopReason {
   Destroyed
   MaxTicks
-} derive(Eq)
+}
 
 ///|
 pub extend RunStopReason with Eq::{not_equal, equal}

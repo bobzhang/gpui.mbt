@@ -1,43 +1,47 @@
 ///|
 /// Semantic operation kind. Commands mutate or cause effects, queries read the
 /// application model, and workflows are explicitly declared compositions.
+#derive(Eq)
 pub(all) enum OperationKind {
   Command
   Query
   Workflow
-} derive(Eq)
+}
 
 ///|
 pub extend OperationKind with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum EffectClass {
   ReadOnly
   StateChange
   ExternalSideEffect
-} derive(Eq)
+}
 
 ///|
 pub extend EffectClass with Eq::{not_equal, equal}
 
 ///|
 /// Registration never implies remote exposure.
+#derive(Eq)
 pub(all) enum Exposure {
   Internal
   Local
   External
-} derive(Eq)
+}
 
 ///|
 pub extend Exposure with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum InvocationOrigin {
   Gui
   Direct
   LocalAutomation
   RemoteMcp
-} derive(Eq)
+}
 
 ///|
 pub extend InvocationOrigin with Eq::{not_equal, equal}

@@ -4,6 +4,7 @@ pub const SCENE_SNAPSHOT_SCHEMA_VERSION : Int32 = 1
 
 ///|
 /// Snapshot construction errors that are specific to the versioned envelope.
+#derive(Eq)
 pub enum SnapshotError {
   InvalidScale
   InvalidOpacity
@@ -15,7 +16,7 @@ pub enum SnapshotError {
   InvalidPaint(PaintError)
   UnsupportedPaint
   InvalidImage(ImageError)
-} derive(Eq)
+}
 
 ///|
 pub extend SnapshotError with Eq::{not_equal, equal}
@@ -90,10 +91,11 @@ pub fn AffineTransform::ty(self : AffineTransform) -> Double {
 ///|
 /// Logical resource-table entry. Quads and bounded host-font text need no
 /// resources; image entries carry immutable host-prepared resource metadata.
+#derive(Eq)
 pub struct SceneResource {
   id : UInt64
   priv image : ImageData?
-} derive(Eq)
+}
 
 ///|
 pub extend SceneResource with Eq::{not_equal, equal}
@@ -143,7 +145,7 @@ pub(all) enum SceneItem {
     image_bounds~ : @primitives.Rect,
     transform~ : AffineTransform,
     opacity~ : Double,
-    clip_chain_id~ : Int32?
+    clip_chain_id~ : Int32?,
   )
   PaintItem(
     id~ : UInt64,
@@ -151,7 +153,7 @@ pub(all) enum SceneItem {
     fill~ : PaintFill,
     transform~ : AffineTransform,
     opacity~ : Double,
-    clip_chain_id~ : Int32?
+    clip_chain_id~ : Int32?,
   )
   QuadItem(
     id~ : UInt64,
@@ -159,7 +161,7 @@ pub(all) enum SceneItem {
     color~ : @primitives.Color,
     transform~ : AffineTransform,
     opacity~ : Double,
-    clip_chain_id~ : Int32?
+    clip_chain_id~ : Int32?,
   )
   TextItem(
     id~ : UInt64,
@@ -169,7 +171,7 @@ pub(all) enum SceneItem {
     color~ : @primitives.Color,
     transform~ : AffineTransform,
     opacity~ : Double,
-    clip_chain_id~ : Int32?
+    clip_chain_id~ : Int32?,
   )
   TextRunItem(
     id~ : UInt64,
@@ -180,7 +182,7 @@ pub(all) enum SceneItem {
     color~ : @primitives.Color,
     transform~ : AffineTransform,
     opacity~ : Double,
-    clip_chain_id~ : Int32?
+    clip_chain_id~ : Int32?,
   )
 }
 
@@ -532,7 +534,7 @@ pub fn Scene::snapshot_v1(
               frame_index~,
               bounds~,
               image_bounds~,
-              opacity~
+              opacity~,
             ) => {
               let clip_chain_id = snapshot_clip_chain_id(
                 clip_chains, clip_stack,
@@ -715,7 +717,7 @@ fn snapshot_item_json(item : SceneItem) -> String {
       image_bounds~,
       transform~,
       opacity~,
-      clip_chain_id~
+      clip_chain_id~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"
@@ -745,7 +747,7 @@ fn snapshot_item_json(item : SceneItem) -> String {
       color~,
       transform~,
       opacity~,
-      clip_chain_id~
+      clip_chain_id~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"
@@ -762,7 +764,7 @@ fn snapshot_item_json(item : SceneItem) -> String {
       color~,
       transform~,
       opacity~,
-      clip_chain_id~
+      clip_chain_id~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"

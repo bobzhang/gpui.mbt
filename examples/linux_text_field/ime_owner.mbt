@@ -10,13 +10,14 @@ struct ImeOwner {
 }
 
 ///|
+#derive(Eq)
 enum ImeOwnerError {
   UnsupportedDeletion
   UnsupportedPosition
   UnsupportedStyle
   HiddenCursor
   Field(@text_field.TextFieldError)
-} derive(Eq)
+}
 
 ///|
 fn ime_owner(epoch : Int32) -> ImeOwner {

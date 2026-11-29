@@ -44,24 +44,24 @@ pub(all) enum TextSessionEvent {
     text~ : String,
     fallback~ : String,
     cursor_utf16~ : Int32?,
-    styles~ : Array[TextSessionStyle]
+    styles~ : Array[TextSessionStyle],
   )
   Commit(
     text~ : String,
     deletion~ : TextSessionDeletion?,
-    position~ : TextSessionPosition?
+    position~ : TextSessionPosition?,
   )
   Entered
   Left
   ForwardedPressed(
     keysym~ : Int32,
     key~ : @primitives.Key?,
-    modifiers~ : @primitives.Modifiers
+    modifiers~ : @primitives.Modifiers,
   )
   ForwardedReleased(
     keysym~ : Int32,
     key~ : @primitives.Key?,
-    modifiers~ : @primitives.Modifiers
+    modifiers~ : @primitives.Modifiers,
   )
 }
 

@@ -2,10 +2,10 @@
   "schema_version": 1,
   "kind": "turtles-mutation-ratchet",
   "scope": "mcp/",
-  "turtles_version": "0.4.7",
+  "turtles_version": "0.5.1",
   "target": "moon-default",
   "test_scope": "module",
-  "moon_version": "moon 0.1.20261012 (748b63c 2026-10-12)",
+  "moon_version": "moon 0.1.20261126 (ccd306a 2026-11-26)",
   "source": {
     "head_sha": "ac89b8e24a71209a21223a445b125c5a420fceac",
     "merge_sha": "6d18b844167259c258f5ec9fef8e443b4c3a134a",
@@ -80,9 +80,9 @@
       "column": 17
     },
     {
-      "id": "m-d3fed291d2d1242f",
+      "id": "m-d5c1d9ff05b64a6f",
       "path": "mcp/adapter.mbt",
-      "line": 377,
+      "line": 378,
       "operator": "condition",
       "original": "active.fingerprint == fingerprint",
       "replacement": "true",

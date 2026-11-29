@@ -1,9 +1,9 @@
 # macOS native backend roadmap
 
-Status: open
+Status: open — experimental AppKit/Metal, Button, `TextInputHost`, and live command-palette slices shipped; real Japanese IME, AX, multi-display, and 1.0 gates remain open
 Model: gpt-6-luna
 Parent: [0004-platform-rendering-and-native-boundaries.md](0004-platform-rendering-and-native-boundaries.md)
-Updated: 2026-10-10
+Updated: 2026-11-28
 
 ## Current-head acceptance triage — 2026-10-04
 

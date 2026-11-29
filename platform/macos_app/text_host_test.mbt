@@ -187,3 +187,36 @@ test "macOS text host helper revokes the transport explicitly" {
   assert_eq(host.ends.length(), 1)
   assert_true(helper.end(host) is Ok(_))
 }
+
+///|
+test "macOS text host helper handle_input keeps session synced with key edits" {
+  if !macos_app_coretext_available() {
+    return
+  }
+  let host = MacHostTestTransport::new()
+  let helper = mac_host_test_start(host, "")
+  host.events.push(mac_host_test_event(1L, 7UL, @text_host.Commit(text="a")))
+  match helper.pump(host) {
+    Ok(@text_adapter.Applied(_)) => ()
+    _ => fail("initial commit should apply")
+  }
+  assert_true(
+    helper.handle_input(
+      host,
+      @primitives.KeyPressed(
+        key=@primitives.ArrowLeft,
+        modifiers=@primitives.Modifiers::none(),
+        repeat=false,
+      ),
+    )
+    is Ok(_),
+  )
+  assert_eq(helper.field().selection().head(), 0)
+  host.events.push(mac_host_test_event(2L, 7UL, @text_host.Commit(text="b")))
+  match helper.pump(host) {
+    Ok(@text_adapter.Applied(_)) => ()
+    _ => fail("second commit after key navigation should apply")
+  }
+  assert_eq(helper.field().committed_document().text(), "ba")
+  assert_eq(helper.field().selection().head(), 1)
+}

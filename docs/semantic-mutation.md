@@ -14,9 +14,10 @@ runs two independent scopes from
 [`capability.toml`](../mutation-scopes/capability.toml) and
 [`mcp.toml`](../mutation-scopes/mcp.toml). Each mutates only its named package
 with arithmetic, boolean, comparison, condition, and literal operators while
-running turtles' full module tests. It uses turtles 0.3.0, Moon's default test
-target, two workers, a 180-second timeout, and timeout multiplier three.
-It is not all-target mutation evidence.
+running turtles' full module tests. Originally run with turtles 0.3.0 (and
+later 0.4.7 schema 3), the workflow now pins turtles 0.5.1 (`2aac1ee`, schema 4)
+on MoonBit `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`), two workers, a 180-second
+timeout, and timeout multiplier three. It is not all-target mutation evidence.
 
 The reviewed source observation is
 [PR #17 run 37241489153](https://github.com/gpui-mbt/gpui.mbt/actions/runs/37241489153)
@@ -67,7 +68,7 @@ review. The baseline JSON is authoritative for the exact ratchet values.
 [`check_turtles_report.py`](../scripts/check_turtles_report.py) audits each
 complete report before enforcing its scope's baseline:
 
-1. Require turtles schema 2 and version 0.3.0, nonempty toolchain/module
+1. Require turtles schema 4 and version 0.5.1, nonempty toolchain/module
    metadata, full-module test scope, source/configuration fingerprints,
    nonempty mutants, unique mutant IDs, valid counts and diffs, and all five
    configured operator groups. Reject any mutant outside the selected scope
@@ -86,12 +87,14 @@ complete report before enforcing its scope's baseline:
    operator, original text, and replacement text match their review. Killing an
    existing reviewed survivor is allowed; swapping in a different survivor
    with the same score is not.
-5. Match the semantic baseline's Moon driver version/commit/date identity:
-   `moon 0.1.20260920 (914d7da 2026-09-20)`. Installation-directory differences
-   are ignored. The workflow separately pins compiler and core to
-   `0.10.14+7d59c7ec9` and logs `moon version --all`; turtles' report and this
-   identity comparison do not independently pin or attest compiler/core
-   hashes. Formatter-dependent reviews must be reconsidered on those changes.
+5. Match the semantic baseline's Moon driver version/commit/date identity
+   (currently refreshed to `moon 0.1.20261126 (ccd306a 2026-11-26)`; earlier PR #17
+   reviews recorded `moon 0.1.20260920 (914d7da 2026-09-20)` and `0.1.20261012`).
+   Installation-directory differences are ignored. The workflow pins compiler
+   and core to `1.0.0-rc1+3c0520448` and logs `moon version --all`; turtles'
+   report and this identity comparison do not independently pin or attest
+   compiler/core hashes. Formatter-dependent reviews must be reconsidered on those
+   changes.
 
 The audit counts `UNVIABLE` separately and excludes it from the viable
 fraction; it does not enforce a zero-unviable ceiling. The observed zero count

@@ -9,7 +9,7 @@ import {
 }
 
 // Values
-pub fn[B : @platform.Backend, V : WindowView] run_window(B, @platform.WindowId, V, timeout_ms? : Int, max_ticks? : Int?, present_on_start? : Bool) -> Result[WindowRunOutcome, @diagnostics.FrameworkError]
+pub fn[B : @platform.Backend, V : WindowView] run_window(B, @platform.WindowId, V, timeout_ms? : Int32, max_ticks? : Int32?, present_on_start? : Bool) -> Result[WindowRunOutcome, @diagnostics.FrameworkError]
 
 // Errors
 
@@ -24,10 +24,11 @@ pub fn EventOutcome::exit() -> Self
 pub fn EventOutcome::none() -> Self
 pub fn EventOutcome::repaint() -> Self
 
+#derive(Eq)
 pub(all) enum RunStopReason {
   Destroyed
   MaxTicks
-} derive(Eq)
+}
 pub fn RunStopReason::equal(Self, Self) -> Bool
 pub fn RunStopReason::not_equal(Self, Self) -> Bool
 
@@ -44,12 +45,12 @@ pub fn WindowMetrics::width(Self) -> Double
 
 pub(all) struct WindowRunOutcome {
   reason : RunStopReason
-  frames : Int
-  events : Int
+  frames : Int32
+  events : Int32
   last_sequence : Int64
 }
-pub fn WindowRunOutcome::events(Self) -> Int
-pub fn WindowRunOutcome::frames(Self) -> Int
+pub fn WindowRunOutcome::events(Self) -> Int32
+pub fn WindowRunOutcome::frames(Self) -> Int32
 pub fn WindowRunOutcome::last_sequence(Self) -> Int64
 pub fn WindowRunOutcome::reason(Self) -> RunStopReason
 

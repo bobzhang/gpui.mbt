@@ -7,11 +7,11 @@ import {
 }
 
 // Values
-pub let max_font_family_bytes : Int
+pub let max_font_family_bytes : Int32
 
 pub let max_font_size_px : Double
 
-pub let max_text_bytes : Int
+pub let max_text_bytes : Int32
 
 pub fn measure(@text.TextDocument, String, Double) -> Result[@text_layout.TextMeasurement, MacosTextError]
 
@@ -20,6 +20,7 @@ pub fn require_grayscale_raster() -> Result[Unit, MacosTextError]
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub enum MacosTextError {
   InvalidFontFamily
   InvalidFontSize
@@ -36,7 +37,7 @@ pub enum MacosTextError {
   BufferTooSmall
   NativeFailure
   InvalidNativeOutput
-} derive(Eq)
+}
 pub fn MacosTextError::equal(Self, Self) -> Bool
 pub fn MacosTextError::not_equal(Self, Self) -> Bool
 

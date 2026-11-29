@@ -21,10 +21,11 @@ pub fn BatchReceipt::acknowledges(Self, SessionTarget) -> Bool
 pub fn BatchReceipt::outcomes(Self) -> Array[SessionOutcome]
 pub fn BatchReceipt::snapshot(Self) -> SessionSnapshot
 
+#derive(Eq)
 pub(all) enum EndReason {
   Blur
   ExternalReplacement
-} derive(Eq)
+}
 pub fn EndReason::equal(Self, Self) -> Bool
 pub fn EndReason::not_equal(Self, Self) -> Bool
 
@@ -39,6 +40,7 @@ pub struct PendingEnd {
 pub fn PendingEnd::reason(Self) -> EndReason
 pub fn PendingEnd::target(Self) -> SessionTarget
 
+#derive(Eq)
 pub(all) enum SessionError {
   Closed
   Reentrant
@@ -58,19 +60,21 @@ pub(all) enum SessionError {
   EmptyBatch
   Exhausted
   FieldFailure(@text_field.TextFieldError)
-} derive(Eq)
+}
 pub fn SessionError::equal(Self, Self) -> Bool
 pub fn SessionError::not_equal(Self, Self) -> Bool
 
 pub(all) enum SessionOperation {
   Preview(String, @text.TextSelection)
-  PreviewUtf8(String, Int, Int)
+  PreviewUtf8(String, Int32, Int32)
+  Insert(String)
   Commit(String)
   Cancel
 }
 
 pub(all) enum SessionOutcome {
   Previewed(@text_field.TextField)
+  Inserted(@text_field.TextField)
   Committed(@text_field.TextField)
   Cancelled(@text_field.TextField)
   Blurred(@text_field.TextField)

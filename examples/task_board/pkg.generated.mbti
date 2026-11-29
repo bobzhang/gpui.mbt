@@ -1,0 +1,63 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/examples/task_board"
+
+import {
+  "f4ah6o/gpui/core",
+  "f4ah6o/gpui/platform",
+  "f4ah6o/gpui/scene",
+}
+
+// Values
+pub fn json_quote(String) -> String
+
+// Errors
+
+// Types and methods
+pub struct BoardDemo {
+  app : @core.App
+  model : @core.Entity[BoardModel]
+  ingress : @platform.EventIngress
+  commands : Array[QueuedCommand]
+  mut host_width : Double
+  mut host_height : Double
+  mut host_scale : Double
+  mut stopped : Bool
+}
+pub fn BoardDemo::cancel(Self) -> Result[Unit, BoardError]
+pub fn BoardDemo::command(Self, String, Int32, String) -> Result[Unit, BoardError]
+pub fn BoardDemo::dispose(Self) -> Unit
+pub fn BoardDemo::focus(Self, Bool) -> Result[Unit, BoardError]
+pub fn BoardDemo::host_layout_json(Self) -> String
+pub fn BoardDemo::key(Self, String, Bool, Bool, Bool, Bool) -> Result[Unit, BoardError]
+pub fn BoardDemo::new() -> Result[Self, BoardError]
+pub fn BoardDemo::pointer_button(Self, Double, Double, Bool) -> Result[Unit, BoardError]
+pub fn BoardDemo::pointer_move(Self, Double, Double) -> Result[Unit, BoardError]
+pub fn BoardDemo::render_frame(Self) -> Result[@scene.SceneSnapshot, BoardError]
+pub fn BoardDemo::scroll(Self, Double, Double, Double, Double) -> Result[Unit, BoardError]
+pub fn BoardDemo::set_viewport(Self, Double, Double, Double) -> Result[Unit, BoardError]
+pub fn BoardDemo::status_json(Self) -> String
+pub fn BoardDemo::visible(Self, Bool) -> Result[Unit, BoardError]
+
+#derive(Eq)
+pub(all) enum BoardError {
+  Stopped
+  InvalidViewport
+  InvalidInput
+  InvalidCommand
+  QueueFull
+  AppFailure
+  LayoutFailure
+  SceneFailure
+}
+pub fn BoardError::code(Self) -> String
+pub fn BoardError::equal(Self, Self) -> Bool
+pub fn BoardError::message(Self) -> String
+pub fn BoardError::not_equal(Self, Self) -> Bool
+
+type BoardModel
+
+type QueuedCommand
+
+// Type aliases
+
+// Traits

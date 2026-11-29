@@ -154,7 +154,7 @@ fn MacPaletteSession::scene(
       match
         mac_palette_label(
           21,
-          "Search (ASCII keys, case-insensitive)",
+          "Search commands (live IME composition)",
           52.0,
           72.0,
           13.0,

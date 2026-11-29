@@ -17,7 +17,7 @@ pub fn[T : @text_host.TextInputHost] apply_host_text_event(@text_session.TextSes
 
 pub fn[T : @text_host.TextInputHost] end_host_text(@text_session.TextSession, T, HostTextSession) -> Result[Unit, HostTextError]
 
-pub fn[T : @text_host.TextInputHost] receive_host_text(@text_session.TextSession, T, HostTextSession, (@text.TextDocument) -> Result[@text_layout.TextMeasurement, @text_field.TextFieldError], (@text.TextDocument, @text_layout.TextMeasurement) -> Result[Unit, @text_field.TextFieldError], timeout_ms? : Int) -> Result[HostTextOutcome, HostTextError]
+pub fn[T : @text_host.TextInputHost] receive_host_text(@text_session.TextSession, T, HostTextSession, (@text.TextDocument) -> Result[@text_layout.TextMeasurement, @text_field.TextFieldError], (@text.TextDocument, @text_layout.TextMeasurement) -> Result[Unit, @text_field.TextFieldError], timeout_ms? : Int32) -> Result[HostTextOutcome, HostTextError]
 
 pub fn[T : @text_host.TextInputHost] start_host_text(@text_session.TextSession, T, @primitives.Rect) -> Result[HostTextSession, HostTextError]
 

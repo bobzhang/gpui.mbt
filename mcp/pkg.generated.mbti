@@ -30,6 +30,7 @@ pub struct AdapterError {
 pub fn AdapterError::code(Self) -> ErrorCode
 pub fn AdapterError::message(Self) -> String
 
+#derive(Eq)
 pub(all) enum ErrorCode {
   UnknownOperation
   InvalidInput
@@ -42,7 +43,7 @@ pub(all) enum ErrorCode {
   RequestInProgress
   OutcomeNotRetained
   AdapterClosed
-} derive(Eq)
+}
 pub fn ErrorCode::equal(Self, Self) -> Bool
 pub fn ErrorCode::not_equal(Self, Self) -> Bool
 

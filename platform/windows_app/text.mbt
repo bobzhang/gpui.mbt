@@ -1,11 +1,12 @@
 ///|
 /// Errors from scene-label painting through DirectWrite measurement.
+#derive(Eq)
 pub(all) enum WindowsTextPaintError {
   Text(@windows_text.WindowsTextError)
   Scene(@scene.SceneBuilderError)
   UnsupportedText
   InvalidMetrics
-} derive(Eq)
+}
 
 ///|
 pub extend WindowsTextPaintError with Eq::{not_equal, equal}

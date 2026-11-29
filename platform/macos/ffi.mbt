@@ -115,6 +115,18 @@ extern "C" fn test_post_key(
 ) -> Int32 = "gpui_macos_test_post_key"
 
 ///|
+#borrow(text)
+extern "C" fn test_post_key_event(
+  window : Int64,
+  is_key_up : Int32,
+  is_repeat : Int32,
+  key_code : Int32,
+  modifiers : Int32,
+  text : Bytes,
+  text_length : Int32,
+) -> Int32 = "gpui_macos_test_post_key_event"
+
+///|
 #borrow(output)
 extern "C" fn native_text_caret_screen(
   window : Int64,

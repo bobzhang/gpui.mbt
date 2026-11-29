@@ -1,6 +1,8 @@
+----
 import {
   "moonbitlang/core/env",
 }
+----
 
 ///|
 /// Build the prebuild output for one host and backend. Only macOS native

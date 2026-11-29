@@ -150,6 +150,7 @@ fn install_fixture(
 /// A test-only observation model shared by GUI, direct, and adapter lanes.
 /// It intentionally records semantic state and notifications, not renderer or
 /// protocol framing details.
+#derive(Eq)
 priv struct SemanticTrace {
   capability_id : String
   input_json : String
@@ -160,7 +161,7 @@ priv struct SemanticTrace {
   revision_after : UInt64
   notifications : Int32
   result_json : String
-} derive(Eq)
+}
 
 ///|
 fn run_lane(lane : Int32, value : Int32) -> SemanticTrace raise {
@@ -1095,6 +1096,7 @@ fn invoke_delete_lane(
 }
 
 ///|
+#derive(Eq)
 priv struct CrudTrace {
   operation_ids : String
   initial_state_json : String
@@ -1105,7 +1107,7 @@ priv struct CrudTrace {
   notifications : Int32
   side_effect_count : Int32
   side_effects_json : String
-} derive(Eq)
+}
 
 ///|
 fn run_crud_lane(lane : Int32) -> CrudTrace raise {

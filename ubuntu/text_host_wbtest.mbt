@@ -487,7 +487,7 @@ test "forwarded keys are delivered before the later focus record" {
   assert_true(
     pressed.kind()
     is @platform.Input(
-      @primitives.KeyPressed(key=@primitives.ArrowLeft, repeat=false, ..)
+      @primitives.KeyPressed(key=@primitives.ArrowLeft, repeat=false, ..),
     ),
   )
   let released = route.next_platform_event(timeout_ms=0).unwrap().unwrap()

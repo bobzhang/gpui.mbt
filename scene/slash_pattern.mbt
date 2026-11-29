@@ -2,11 +2,12 @@
 /// Bounded model of GPUI's packed slash background. Authored dimensions are
 /// retained; both must quantize to positive values and be at most 256 pixels.
 /// This excludes undefined/overflowing upstream inputs, not valid legacy paint.
+#derive(Eq)
 pub struct SlashPattern {
   color : @primitives.FloatColor
   width : Double
   interval : Double
-} derive(Eq)
+}
 
 ///|
 pub extend SlashPattern with Eq::{equal, not_equal}

@@ -957,3 +957,49 @@ test "terminal close is idempotent across copied handles and preserves the final
   assert_eq(calls[0], 0)
   assert_snapshot(closed, session.snapshot())
 }
+
+///|
+test "insert applies only while idle and rejects active composition" {
+  let session = owner()
+  let before = session.snapshot()
+  let receipt = apply(session, [@text_session.Insert("s")])
+  assert_eq(receipt.snapshot().field().committed_document().text(), "asd")
+  assert_eq(
+    receipt.snapshot().published_revision(),
+    before.published_revision() + 1UL,
+  )
+  assert_eq(
+    receipt.snapshot().committed_document_revision(),
+    before.committed_document_revision() + 1UL,
+  )
+  assert_eq(
+    receipt.snapshot().delivery_watermark(),
+    before.delivery_watermark() + 1UL,
+  )
+  match receipt.outcomes()[0] {
+    @text_session.Inserted(updated) =>
+      assert_eq(updated.committed_document().text(), "asd")
+    _ => fail("expected Inserted outcome")
+  }
+  assert_true(
+    session.apply_batch(
+      session.target().unwrap(),
+      [@text_session.Commit("x")],
+      measure,
+      admit,
+    )
+    is Err(@text_session.NoComposition),
+  )
+  let _ = apply(session, [preview("に")])
+  assert_true(
+    session.apply_batch(
+      session.target().unwrap(),
+      [@text_session.Insert("x")],
+      measure,
+      admit,
+    )
+    is Err(@text_session.CompositionActive),
+  )
+  assert_true(session.snapshot().field().is_composing())
+  assert_eq(session.snapshot().field().committed_document().text(), "asd")
+}

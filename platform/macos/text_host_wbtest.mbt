@@ -88,3 +88,63 @@ test "text input decoding preserves UTF-8 and rejects invalid payloads" {
   let invalid = FixedArray::make(2, (0xFF).to_byte())
   assert_true(decode_text_input(invalid, 2) is Err(_))
 }
+
+///|
+test "parked mirrors ignore disarmed, foreign-window and stale-epoch records" {
+  let host : Host = { marker: 1L, text: Ref(text_input_owner()), }
+  let preedit = @primitives.Update(text="に", cursor_utf16=1)
+  // Disarmed owner drops mirrored records safely without failing the pump.
+  assert_true(host.park_text_record(4L, 2UL, preedit, 1L) is Ok(_))
+  assert_false(host.text.val.queue.has_text())
+
+  // Arm with host epoch 2 while internal TextHostQueue epoch starts at 1.
+  let queue = @text_host.TextHostQueue::new()
+  let window = @platform.WindowId::new(4)
+  ignore(queue.begin(window).unwrap())
+  host.text.val = {
+    epoch: 2UL,
+    window: 4L,
+    armed: true,
+    queue,
+    last_sequence: 0L,
+  }
+  assert_true(host.park_text_record(99L, 2UL, preedit, 1L) is Ok(_))
+  assert_true(host.park_text_record(4L, 1UL, preedit, 2L) is Ok(_))
+  assert_true(host.park_text_record(4L, 0UL, preedit, 3L) is Ok(_))
+  assert_false(host.text.val.queue.has_text())
+
+  // Matching window and epoch is parked and survives queue cancel sync.
+  assert_true(host.park_text_record(4L, 2UL, preedit, 4L) is Ok(_))
+  assert_true(host.text.val.queue.has_text())
+  assert_eq(host.text.val.queue.epoch(), 1UL)
+  match host.text.val.queue.take_text() {
+    Some(event) => {
+      assert_eq(event.sequence(), 4L)
+      assert_eq(event.epoch(), host.text.val.queue.epoch())
+    }
+    None => fail("matching mirror record was not parked")
+  }
+  assert_true(host.text.val.queue.cancel(host.text.val.queue.epoch()) is Ok(_))
+}
+
+///|
+test "next_event yields while an armed session still holds parked text" {
+  let queue = @text_host.TextHostQueue::new()
+  let window = @platform.WindowId::new(4)
+  ignore(queue.begin(window).unwrap())
+  let host : Host = {
+    marker: 1L,
+    text: Ref({ epoch: 2UL, window: 4L, armed: true, queue, last_sequence: 0L, }),
+  }
+  assert_true(
+    host.park_text_record(4L, 2UL, @primitives.Commit(text="a"), 1L) is Ok(_),
+  )
+  assert_true(host.text.val.queue.has_text())
+  // A mirror at or below last_sequence must not be re-parked.
+  host.text.val.last_sequence = 1L
+  assert_true(
+    host.park_text_record(4L, 2UL, @primitives.Commit(text="a"), 1L) is Ok(_),
+  )
+  assert_eq(host.text.val.queue.take_text().unwrap().sequence(), 1L)
+  assert_false(host.text.val.queue.has_text())
+}

@@ -1,5 +1,6 @@
 ///|
 /// Portable error values returned by the synchronous Linux PangoFT2 adapter.
+#derive(Eq)
 pub enum LinuxTextError {
   InvalidFontFamily
   InvalidFontSize
@@ -12,7 +13,7 @@ pub enum LinuxTextError {
   BufferTooSmall
   NativeFailure
   InvalidNativeOutput
-} derive(Eq)
+}
 
 ///|
 pub extend LinuxTextError with Eq::{not_equal, equal}

@@ -4,6 +4,44 @@
 
 ### Fixed
 
+- Fix macOS `NSTextInputClient` input fidelity and backend ordering:
+  - Propagate `NSEvent.isARepeat` across `interpretKeyEvents:` into
+    `-[GPView doCommandBySelector:]` and ignore auto-repeated `Enter`/`Escape`
+    while marked text is active, preventing unintended command activation or
+    palette dismissal when holding `Enter`/`Escape` across IME resolution.
+  - Enforce bidirectional causal ordering between `platform/macos`
+    `Host::next_event` and `Host::next_text_input` via shared window sequence
+    fencing (`win_seq` / `text_armed_sequence`), mirror cleanup on native text
+    reads, and yielding in `Host::next_event` while `TextHostQueue` holds parked
+    observations; add `MacosTextFieldHost::handle_input` to keep the session
+    synchronized across key/pointer edits.
+  - Map modified AppKit editing/navigation selectors (`Shift`/`Option` cursor
+    and word movement, `deleteWordBackward:`/`deleteWordForward:`,
+    `scrollToBeginningOfDocument:`/`scrollToEndOfDocument:`, line/paragraph/page
+    selection selectors) in `doCommandBySelector:`; add
+    `Host::post_test_key_down` / `Host::post_test_key_up` and native E2E
+    coverage across `macos_e2e`, `examples/native_macos --text-host`, and
+    `examples/macos_command_palette --e2e`.
+- Wire live `MacPaletteTextHost` IME composition (`Preedit` / `Commit` /
+  `Cancel` / idle `Insert`, Escape cancel vs dismiss, and close/reopen epoch
+  alignment) into `examples/macos_command_palette` (`--run` and `--e2e`).
+- Fix `text_session` / `text_adapter` / `platform/macos` composition edge
+  cases: support idle `SessionOperation::Insert` for non-composing
+  `insertText:` commits, tag `kind: 20` mirrors with window `text_epoch` and
+  purge stale mirrors in `drop_text_events`, synchronize `TextHostQueue` epoch
+  with the native counter on rearm, clear window text state in `Host::stop` and
+  `destroy_window`, and encode AppKit navigation function-key scalars in
+  `key_testing.mbt`.
+- Migrate deprecated `} derive(...)` syntax, `Int64::from_int(...)` helpers,
+  and `script/macos_text_prebuild.mbtx` frontmatter so all targets pass
+  `--deny-warn` on `moon v1.0.0-rc1` (`0.1.20261126`).
+
+- Migrate `.github/workflows/*.yml` (`macos-native-build` runner `macos-14` ->
+  `macos-15`), `scripts/check_turtles_report.py`,
+  `scripts/audit_shared_ui_buttons.py`, `scripts/run_windows_text_field.ps1`,
+  `mutation-baselines/*.json`, and tracked `.mbti` interface snapshots to
+  MoonBit `1.0.0-rc1+3c0520448` (`moon 0.1.20261126`) and `turtles 0.5.1`
+  (`2aac1ee`, schema 4).
 - Deliver Ubuntu/Windows text-host `FocusLost` observations when either the
   platform or text pump reads the owned window's focus-loss record first.
   Draining an already parked record does not duplicate the observation;
@@ -22,6 +60,19 @@
   edge tie rounding or comparison tolerance.
 
 ### Added
+
+- Add `docs/README.md` (indexing all 61 docs) and `issues/README.md`, repair
+  broken relative markdown links across `docs/` and `issues/`, move completed
+  `20261019-gp-01b-text-host-contract.md` to `issues/done/`, and renumber the
+  duplicate `0020-usable-command-palette-integration-milestone.md` to `0029`.
+- Refresh `README.mbt.md` (`Entity[Int32]` fix, end-to-end headless UI +
+  `@app.WindowView` quickstart backed by `examples/headless/example_test.mbt`,
+  categorized Packages table, and updated macOS command-palette status) along
+  with `docs/status.md`, `docs/codebase-gap-analysis.md`,
+  `docs/text-host-contract.md`, and `docs/macos-native.md`.
+- Split oversized source files (`layout/layout.mbt`, `layout/tree.mbt`,
+  `controls/text_field/model.mbt`, and `examples/windows_command_palette/main.mbt`)
+  into focused modules within their existing packages.
 
 - Support bounded intrinsic point flex-basis in pure and mixed trees for
   nowrap lines with zero grow/shrink on every direct child. Preserve the

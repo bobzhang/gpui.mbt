@@ -25,6 +25,7 @@ pub fn ButtonAccessibilitySnapshot::new(
 }
 
 ///|
+#derive(ToJson)
 struct MacAXButtonPayload {
   version : Int32
   role : String
@@ -38,7 +39,7 @@ struct MacAXButtonPayload {
   focused : Bool
   activations : Int32
   actions : Array[String]
-} derive(ToJson)
+}
 
 ///|
 pub extend MacAXButtonPayload with ToJson::{to_json}
@@ -78,7 +79,7 @@ pub fn Host::publish_button_accessibility(
     Ok(_) => ()
   }
   let bytes = macos_ax_payload(snapshot)
-  let output : FixedArray[Int64] = FixedArray::make(1, Int64::from_int(0))
+  let output : FixedArray[Int64] = FixedArray::make(1, 0L)
   let result = accessibility_publish(
     window.value(),
     existing_binding,
@@ -127,7 +128,7 @@ pub fn Host::take_button_accessibility_request(
     Err(error) => return Err(error)
     Ok(_) => ()
   }
-  let output : FixedArray[Int64] = FixedArray::make(1, Int64::from_int(0))
+  let output : FixedArray[Int64] = FixedArray::make(1, 0L)
   match accessibility_take_request(window.value(), output) {
     0 => Ok(None)
     1 =>
@@ -191,6 +192,7 @@ pub fn TextFieldAccessibilitySnapshot::new(
 }
 
 ///|
+#derive(ToJson)
 struct MacAXTextFieldPayload {
   version : Int32
   role : String
@@ -204,7 +206,7 @@ struct MacAXTextFieldPayload {
   editable : Bool
   selection_start : Int32
   selection_length : Int32
-} derive(ToJson)
+}
 
 ///|
 pub extend MacAXTextFieldPayload with ToJson::{to_json}
@@ -253,7 +255,7 @@ pub fn Host::publish_text_field_accessibility(
     )
   }
   let bytes = macos_ax_field_payload(snapshot)
-  let output : FixedArray[Int64] = FixedArray::make(1, Int64::from_int(0))
+  let output : FixedArray[Int64] = FixedArray::make(1, 0L)
   let result = accessibility_publish_field(
     window.value(),
     existing_binding,
@@ -314,6 +316,7 @@ pub fn DialogAccessibilitySnapshot::new(
 }
 
 ///|
+#derive(ToJson)
 struct MacAXDialogPayload {
   version : Int32
   role : String
@@ -323,7 +326,7 @@ struct MacAXDialogPayload {
   width : Double
   height : Double
   focused : Bool
-} derive(ToJson)
+}
 
 ///|
 pub extend MacAXDialogPayload with ToJson::{to_json}
@@ -364,7 +367,7 @@ pub fn Host::publish_dialog_accessibility(
     return Err(error(@diagnostics.InvalidInput, "publish_dialog_accessibility"))
   }
   let bytes = macos_ax_dialog_payload(snapshot)
-  let output : FixedArray[Int64] = FixedArray::make(1, Int64::from_int(0))
+  let output : FixedArray[Int64] = FixedArray::make(1, 0L)
   let result = accessibility_publish_dialog(
     window.value(),
     existing_binding,

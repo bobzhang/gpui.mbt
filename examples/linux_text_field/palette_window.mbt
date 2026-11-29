@@ -449,7 +449,7 @@ fn run_palette_window() -> Unit {
             is @primitives.KeyPressed(
               key=@primitives.Character("k"),
               modifiers~,
-              repeat=false
+              repeat=false,
             ) &&
             modifiers.control()
           )

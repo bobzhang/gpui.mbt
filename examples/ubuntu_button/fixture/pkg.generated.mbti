@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/examples/ubuntu_button/fixture"
+
+import {
+  "f4ah6o/gpui/accessibility",
+  "f4ah6o/gpui/controls/button",
+  "f4ah6o/gpui/element",
+  "f4ah6o/gpui/primitives",
+  "f4ah6o/gpui/scene",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct ButtonDemo {
+  // private fields
+}
+pub fn ButtonDemo::accessibility_snapshot(Self) -> @accessibility.AccessibilitySnapshot
+pub fn ButtonDemo::accessibility_source(Self) -> Result[(@accessibility.AccessibilityModel, @accessibility.AccessibilitySnapshot), ButtonDemoError]
+pub fn ButtonDemo::activations(Self) -> Int32
+pub fn ButtonDemo::blur(Self) -> Self
+pub fn ButtonDemo::button(Self) -> @button.Button
+pub fn ButtonDemo::close(Self) -> Unit
+pub fn ButtonDemo::dispatch_accessibility_request(Self, @accessibility.ActionRequest) -> Result[Self, @accessibility.ActionError]
+pub fn ButtonDemo::focus_button(Self) -> Result[Self, ButtonDemoError]
+pub fn ButtonDemo::handle_input(Self, @primitives.InputEvent) -> Self
+pub fn ButtonDemo::is_button_visible(Self) -> Bool
+pub fn ButtonDemo::is_current(Self) -> Bool
+pub fn ButtonDemo::new(Double, Double) -> Result[Self, ButtonDemoError]
+pub fn ButtonDemo::reopen(Self) -> Result[Self, ButtonDemoError]
+pub fn ButtonDemo::reset_session(Self) -> Result[Self, ButtonDemoError]
+pub fn ButtonDemo::resize(Self, Double, Double) -> Result[Self, ButtonDemoError]
+pub fn ButtonDemo::scene(Self, Double) -> Result[@scene.SceneSnapshot, ButtonDemoError]
+pub fn ButtonDemo::tree(Self) -> @element.ElementTree
+pub fn ButtonDemo::validate_accessibility_request(Self, @accessibility.ActionRequest) -> Result[@accessibility.ActionIntent, @accessibility.ActionError]
+pub fn ButtonDemo::with_enabled(Self, Bool) -> Result[Self, ButtonDemoError]
+pub fn ButtonDemo::with_loading(Self, Bool) -> Result[Self, ButtonDemoError]
+
+#derive(Eq)
+pub(all) enum ButtonDemoError {
+  InvalidViewport
+  ButtonError(@button.ButtonError)
+  ElementError(@element.ElementError)
+  PaintError(@button.ButtonPaintError)
+  SceneError(@scene.SnapshotError)
+  AccessibilityError(@accessibility.AccessibilityError)
+  StaleFixtureState
+}
+pub fn ButtonDemoError::equal(Self, Self) -> Bool
+pub fn ButtonDemoError::not_equal(Self, Self) -> Bool
+
+// Type aliases
+
+// Traits

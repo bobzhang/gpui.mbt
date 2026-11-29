@@ -1,7 +1,7 @@
 # Browser development toolchain: Vite+ and MoonBit plugin
 
 Status: done
-Parent: [0009-browser-backend.md](0009-browser-backend.md)
+Parent: [0009-browser-backend.md](../open/0009-browser-backend.md)
 Updated: 2026-10-04
 
 ## Goal

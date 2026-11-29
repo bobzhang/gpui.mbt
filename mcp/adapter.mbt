@@ -1,5 +1,6 @@
 ///|
 /// Protocol-facing failure categories kept distinct from semantic/domain errors.
+#derive(Eq)
 pub(all) enum ErrorCode {
   UnknownOperation
   InvalidInput
@@ -12,7 +13,7 @@ pub(all) enum ErrorCode {
   RequestInProgress
   OutcomeNotRetained
   AdapterClosed
-} derive(Eq)
+}
 
 ///|
 pub extend ErrorCode with Eq::{not_equal, equal}

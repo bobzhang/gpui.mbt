@@ -87,8 +87,8 @@ test "repeat ingress preserves one synthetic key and exact commit through modifi
           @primitives.KeyPressed(
             key=@primitives.Character("A"),
             modifiers~,
-            repeat=true
-          )
+            repeat=true,
+          ),
         ) => assert_true(modifiers.shift() && !modifiers.control())
         _ => fail("synthetic press identity was lost through modifier ingress")
       }
@@ -150,7 +150,7 @@ test "repeat ingress uses one dispatch budget for appended key text and modifier
             key=@primitives.Character("a"),
             repeat=true,
             ..
-          )
+          ),
         ),
       )
     }

@@ -6,18 +6,20 @@ package "f4ah6o/gpui/text"
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub enum CompositionError {
   NotActive
   InvalidText(TextError)
-} derive(Eq)
+}
 pub fn CompositionError::equal(Self, Self) -> Bool
 pub fn CompositionError::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub enum CompositionStatus {
   Active
   Committed
   Cancelled
-} derive(Eq)
+}
 pub fn CompositionStatus::equal(Self, Self) -> Bool
 pub fn CompositionStatus::not_equal(Self, Self) -> Bool
 
@@ -32,10 +34,11 @@ pub fn TextComposition::marked_range(Self) -> TextRange?
 pub fn TextComposition::status(Self) -> CompositionStatus
 pub fn TextComposition::update(Self, String, TextSelection) -> Result[Self, CompositionError]
 
+#derive(Eq)
 pub struct TextDocument {
   text : String
   selection : TextSelection
-} derive(Eq)
+}
 pub fn TextDocument::equal(Self, Self) -> Bool
 pub fn TextDocument::new(String) -> Result[Self, TextError]
 pub fn TextDocument::not_equal(Self, Self) -> Bool
@@ -45,12 +48,13 @@ pub fn TextDocument::selected_text(Self) -> String
 pub fn TextDocument::selection(Self) -> TextSelection
 pub fn TextDocument::slice(Self, TextRange) -> Result[String, TextError]
 pub fn TextDocument::text(Self) -> String
-pub fn TextDocument::utf16_length(Self) -> Int
-pub fn TextDocument::utf16_offset(Self, Int) -> Result[Int, TextError]
-pub fn TextDocument::utf8_length(Self) -> Result[Int, TextError]
-pub fn TextDocument::utf8_offset(Self, Int) -> Result[Int, TextError]
+pub fn TextDocument::utf16_length(Self) -> Int32
+pub fn TextDocument::utf16_offset(Self, Int32) -> Result[Int32, TextError]
+pub fn TextDocument::utf8_length(Self) -> Result[Int32, TextError]
+pub fn TextDocument::utf8_offset(Self, Int32) -> Result[Int32, TextError]
 pub fn TextDocument::with_selection(Self, TextSelection) -> Result[Self, TextError]
 
+#derive(Eq)
 pub enum TextError {
   NegativeOffset
   ReversedRange
@@ -59,30 +63,32 @@ pub enum TextError {
   SplitUtf8
   MalformedUtf16
   LengthOverflow
-} derive(Eq)
+}
 pub fn TextError::equal(Self, Self) -> Bool
 pub fn TextError::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub struct TextRange {
-  start : Int
-  end : Int
-} derive(Eq)
-pub fn TextRange::end(Self) -> Int
+  start : Int32
+  end : Int32
+}
+pub fn TextRange::end(Self) -> Int32
 pub fn TextRange::equal(Self, Self) -> Bool
-pub fn TextRange::length(Self) -> Int
-pub fn TextRange::new(Int, Int) -> Result[Self, TextError]
+pub fn TextRange::length(Self) -> Int32
+pub fn TextRange::new(Int32, Int32) -> Result[Self, TextError]
 pub fn TextRange::not_equal(Self, Self) -> Bool
-pub fn TextRange::start(Self) -> Int
+pub fn TextRange::start(Self) -> Int32
 
+#derive(Eq)
 pub struct TextSelection {
-  anchor : Int
-  head : Int
-} derive(Eq)
-pub fn TextSelection::anchor(Self) -> Int
+  anchor : Int32
+  head : Int32
+}
+pub fn TextSelection::anchor(Self) -> Int32
 pub fn TextSelection::equal(Self, Self) -> Bool
-pub fn TextSelection::head(Self) -> Int
+pub fn TextSelection::head(Self) -> Int32
 pub fn TextSelection::is_collapsed(Self) -> Bool
-pub fn TextSelection::new(Int, Int) -> Result[Self, TextError]
+pub fn TextSelection::new(Int32, Int32) -> Result[Self, TextError]
 pub fn TextSelection::normalized_range(Self) -> TextRange
 pub fn TextSelection::not_equal(Self, Self) -> Bool
 

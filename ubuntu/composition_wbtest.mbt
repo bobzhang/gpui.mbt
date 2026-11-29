@@ -43,7 +43,7 @@ test "composition converts UTF8 byte cursor to UTF16 without clamping" {
   assert_true(
     event.kind()
     is @platform.Composition(
-      @primitives.Update(text="A😀éあ", cursor_utf16=3)
+      @primitives.Update(text="A😀éあ", cursor_utf16=3),
     ),
   )
   data[17] = 2.0

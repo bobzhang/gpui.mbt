@@ -79,8 +79,8 @@ test "composition decoder preserves bounded transaction frames" {
     decode_composition_event(1, "にほんご", 4.0)
     is Ok(
       @platform.Composition(
-        @primitives.Update(text="にほんご", cursor_utf16=4)
-      )
+        @primitives.Update(text="にほんご", cursor_utf16=4),
+      ),
     ),
   )
   assert_true(

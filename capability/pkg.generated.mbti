@@ -27,24 +27,26 @@ pub fn Descriptor::id(Self) -> String
 pub fn Descriptor::input_schema(Self) -> Schema
 pub fn Descriptor::is_idempotent(Self) -> Bool
 pub fn Descriptor::kind(Self) -> OperationKind
-pub fn Descriptor::new(String, String, String, OperationKind, Schema, Schema, EffectClass, Bool, Exposure, String?, Int) -> Result[Self, @diagnostics.FrameworkError]
+pub fn Descriptor::new(String, String, String, OperationKind, Schema, Schema, EffectClass, Bool, Exposure, String?, Int32) -> Result[Self, @diagnostics.FrameworkError]
 pub fn Descriptor::output_schema(Self) -> Schema
 pub fn Descriptor::title(Self) -> String
-pub fn Descriptor::version(Self) -> Int
+pub fn Descriptor::version(Self) -> Int32
 
+#derive(Eq)
 pub(all) enum EffectClass {
   ReadOnly
   StateChange
   ExternalSideEffect
-} derive(Eq)
+}
 pub fn EffectClass::equal(Self, Self) -> Bool
 pub fn EffectClass::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum Exposure {
   Internal
   Local
   External
-} derive(Eq)
+}
 pub fn Exposure::equal(Self, Self) -> Bool
 pub fn Exposure::not_equal(Self, Self) -> Bool
 
@@ -54,20 +56,22 @@ pub struct GuiBinding[I, O] {
 pub fn[I, O] GuiBinding::is_enabled(Self[I, O]) -> Bool
 pub fn[I, O] GuiBinding::trigger(Self[I, O], I) -> Result[O, @diagnostics.FrameworkError]
 
+#derive(Eq)
 pub(all) enum InvocationOrigin {
   Gui
   Direct
   LocalAutomation
   RemoteMcp
-} derive(Eq)
+}
 pub fn InvocationOrigin::equal(Self, Self) -> Bool
 pub fn InvocationOrigin::not_equal(Self, Self) -> Bool
 
+#derive(Eq)
 pub(all) enum OperationKind {
   Command
   Query
   Workflow
-} derive(Eq)
+}
 pub fn OperationKind::equal(Self, Self) -> Bool
 pub fn OperationKind::not_equal(Self, Self) -> Bool
 
@@ -131,7 +135,7 @@ pub fn[I, O] TypedCapability::new_with_validation(Descriptor, (Value) -> Result[
 pub(all) enum Value {
   UnitValue
   BoolValue(Bool)
-  IntValue(Int)
+  IntValue(Int32)
   NumberValue(Double)
   StringValue(String)
   ArrayValue(Array[Value])
@@ -140,14 +144,14 @@ pub(all) enum Value {
 pub fn Value::array(Array[Self]) -> Self
 pub fn Value::as_array(Self) -> Result[Array[Self], @diagnostics.FrameworkError]
 pub fn Value::as_bool(Self) -> Result[Bool, @diagnostics.FrameworkError]
-pub fn Value::as_int(Self) -> Result[Int, @diagnostics.FrameworkError]
+pub fn Value::as_int(Self) -> Result[Int32, @diagnostics.FrameworkError]
 pub fn Value::as_number(Self) -> Result[Double, @diagnostics.FrameworkError]
 pub fn Value::as_object(Self) -> Result[Array[(String, Self)], @diagnostics.FrameworkError]
 pub fn Value::as_string(Self) -> Result[String, @diagnostics.FrameworkError]
 pub fn Value::bool(Bool) -> Self
 pub fn Value::canonical_json(Self) -> String
 pub fn Value::clone(Self) -> Self
-pub fn Value::int(Int) -> Self
+pub fn Value::int(Int32) -> Self
 pub fn Value::number(Double) -> Self
 pub fn Value::object(Array[(String, Self)]) -> Self
 pub fn Value::string(String) -> Self

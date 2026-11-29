@@ -1,5 +1,6 @@
 ///|
 /// Errors in the bounded enhanced paint surface. Legacy paint is unchanged.
+#derive(Eq)
 pub(all) enum PaintError {
   InvalidColor
   InvalidGradient
@@ -11,17 +12,18 @@ pub(all) enum PaintError {
   AmbiguousPaint
   UnsupportedTransform
   InvalidRaster
-} derive(Eq)
+}
 
 ///|
 pub extend PaintError with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PaintFill {
   FloatSolid(@primitives.FloatColor)
   Gradient(LinearGradient)
   Slash(SlashPattern)
-} derive(Eq)
+}
 
 ///|
 pub extend PaintFill with Eq::{equal, not_equal}
@@ -29,19 +31,21 @@ pub extend PaintFill with Eq::{equal, not_equal}
 ///|
 /// At most 64 strictly convex vertices; either winding is accepted. Points are
 /// copied on ingress and egress. Coordinates are bounded to +/- 1e9.
+#derive(Eq)
 pub struct ConvexPolygon {
   priv points : Array[@primitives.Point]
   bounds : @primitives.Rect
-} derive(Eq)
+}
 
 ///|
 pub extend ConvexPolygon with Eq::{equal, not_equal}
 
 ///|
+#derive(Eq)
 pub(all) enum PaintShape {
   RoundedQuad(bounds~ : @primitives.Rect, radius~ : Double)
   Polygon(ConvexPolygon)
-} derive(Eq)
+}
 
 ///|
 pub extend PaintShape with Eq::{equal, not_equal}

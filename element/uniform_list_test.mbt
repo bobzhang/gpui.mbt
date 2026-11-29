@@ -932,8 +932,8 @@ test "uniform defensive late factory errors preserve old tree focus and click ow
       result
       is Err(
         @element.UniformListFailure(
-          @element.FactoryFailure("deliberate failure")
-        )
+          @element.FactoryFailure("deliberate failure"),
+        ),
       ),
     )
     // Callback trace side effects remain observable; atomicity covers only
@@ -974,7 +974,7 @@ test "uniform defensive visible factory cardinality and uniform height errors ar
       assert_true(
         result
         is Err(
-          @element.UniformListFailure(@element.InvalidFactoryLength(12, 0))
+          @element.UniformListFailure(@element.InvalidFactoryLength(12, 0)),
         ),
       )
     } else {

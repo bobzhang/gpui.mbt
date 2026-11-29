@@ -60,8 +60,8 @@ test "Windows composition decoder maps the four portable states" {
     decode_composition_event(1, 4.0, 4.0, "にほんご", "test")
     is Ok(
       @platform.Composition(
-        @primitives.Update(text="にほんご", cursor_utf16=4)
-      )
+        @primitives.Update(text="にほんご", cursor_utf16=4),
+      ),
     ),
   )
   assert_true(
@@ -79,7 +79,7 @@ test "Windows composition decoder preserves UTF-16 cursor boundaries" {
   assert_true(
     decode_composition_event(1, 2.0, 2.0, "😀", "test")
     is Ok(
-      @platform.Composition(@primitives.Update(text="😀", cursor_utf16=2))
+      @platform.Composition(@primitives.Update(text="😀", cursor_utf16=2)),
     ),
   )
   assert_true(decode_composition_event(1, 2.0, 1.0, "😀", "test") is Err(_))

@@ -3,6 +3,7 @@
 /// frame coordinates are global screen points; mode dimensions are pixels.
 /// Array order is temporary and no display identifier is exposed. Refresh is
 /// `None` when CoreGraphics reports that the current rate is unavailable.
+#derive(Eq)
 pub(all) struct DisplayInfo {
   frame_x_points : Double
   frame_y_points : Double
@@ -18,7 +19,7 @@ pub(all) struct DisplayInfo {
   refresh_rate_hz : Double?
   is_primary : Bool
   is_window_monitor : Bool
-} derive(Eq)
+}
 
 ///|
 pub extend DisplayInfo with Eq::{not_equal, equal}

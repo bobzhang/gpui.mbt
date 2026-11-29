@@ -93,8 +93,8 @@ test "Windows test input hooks enqueue decoded shortcuts" {
         @primitives.KeyPressed(
           key=@primitives.Character(value),
           modifiers~,
-          repeat=_
-        )
+          repeat=_,
+        ),
       ) {
       if value == "k" && modifiers.control() {
         saw_shortcut = true
@@ -163,9 +163,9 @@ test "Windows shortcut WndProc emits exactly one event" {
               @primitives.KeyPressed(
                 key=@primitives.Character(value),
                 modifiers~,
-                repeat=repeat_value
-              )
-            )
+                repeat=repeat_value,
+              ),
+            ),
           ) => {
             assert_eq(value, expected)
             assert_true(modifiers.control())

@@ -92,6 +92,75 @@ pub fn Host::post_test_key(
 }
 
 ///|
+/// Post one synthetic key-down event (with explicit repeat state) to the owned
+/// NSWindow. Requires GPUI_NATIVE_E2E=1 and a test-hooks dylib.
+pub fn Host::post_test_key_down(
+  self : Host,
+  window : @platform.WindowId,
+  key : @primitives.Key,
+  modifiers : @primitives.Modifiers,
+  repeat~ : Bool = false,
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  match self.check() {
+    Err(failure) => return Err(failure)
+    Ok(_) => ()
+  }
+  let (key_code, text) = match test_key_code(key) {
+    Ok(value) => value
+    Err(failure) => return Err(failure)
+  }
+  let bytes = @utf8.encode(text)
+  status(
+    test_post_key_event(
+      window.value(),
+      0,
+      if repeat {
+        1
+      } else {
+        0
+      },
+      key_code,
+      test_modifier_bits(modifiers),
+      bytes,
+      bytes.length(),
+    ),
+    "post_test_key_down",
+  )
+}
+
+///|
+/// Post one synthetic key-up event to the owned NSWindow. Requires
+/// GPUI_NATIVE_E2E=1 and a test-hooks dylib.
+pub fn Host::post_test_key_up(
+  self : Host,
+  window : @platform.WindowId,
+  key : @primitives.Key,
+  modifiers : @primitives.Modifiers,
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  match self.check() {
+    Err(failure) => return Err(failure)
+    Ok(_) => ()
+  }
+  let (key_code, text) = match test_key_code(key) {
+    Ok(value) => value
+    Err(failure) => return Err(failure)
+  }
+  let bytes = @utf8.encode(text)
+  status(
+    test_post_key_event(
+      window.value(),
+      1,
+      0,
+      key_code,
+      test_modifier_bits(modifiers),
+      bytes,
+      bytes.length(),
+    ),
+    "post_test_key_up",
+  )
+}
+
+///|
 /// Post one key-down/key-up pair with an explicit ANSI key code and characters.
 /// The live input method processes the record exactly as it processes a physical
 /// key; only AppKit's hardware event source is replaced. Requires

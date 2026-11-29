@@ -1,10 +1,11 @@
 ///|
+#derive(Eq)
 enum FieldFrameDecision {
   Accepted
   BusyPending
   RecoverPending
   RejectPending
-} derive(Eq)
+}
 
 ///|
 fn classify_field_frame(

@@ -1,6 +1,7 @@
 ///|
 /// Admission and lifecycle failures. Every error preserves authoritative session
 /// state. User callback effects are external and cannot be rolled back.
+#derive(Eq)
 pub(all) enum FocusScopeError {
   ForeignTarget
   StaleTarget
@@ -18,17 +19,18 @@ pub(all) enum FocusScopeError {
   InteractionBoundaryRejected
   Element(ElementError)
   Scroll(ScrollError)
-} derive(Eq)
+}
 
 ///|
 pub extend FocusScopeError with Eq::{not_equal, equal}
 
 ///|
 /// One modal lifetime, independent of the number of focus acquisitions.
+#derive(Eq)
 pub struct FocusScopeHandle {
   priv session : UInt64
   priv identity : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend FocusScopeHandle with Eq::{not_equal, equal}
@@ -36,21 +38,23 @@ pub extend FocusScopeHandle with Eq::{not_equal, equal}
 ///|
 /// Synchronous admission to exactly one current session revision. This is not
 /// an OS accessibility, native capture, or asynchronous input transport token.
+#derive(Eq)
 pub struct FocusScopeTarget {
   priv session : UInt64
   priv revision : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend FocusScopeTarget with Eq::{not_equal, equal}
 
 ///|
+#derive(Eq)
 pub(all) enum FocusScopeBoundaryKind {
   Opened
   Removed
   Replaced
   Closed
-} derive(Eq)
+}
 
 ///|
 pub extend FocusScopeBoundaryKind with Eq::{not_equal, equal}

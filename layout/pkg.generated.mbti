@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub const MAX_FLEX_TREE_DEPTH : Int = 64
+pub const MAX_FLEX_TREE_DEPTH : Int32 = 64
 
-pub const MAX_GRID_CELLS : Int = 4096
+pub const MAX_GRID_CELLS : Int32 = 4096
 
 pub fn layout_flex(FlexContainer, Array[FlexItem]) -> Result[FlexLayout, LayoutError]
 
@@ -29,6 +29,7 @@ pub fn resolve_dimension(Dimension, Double?) -> Result[Double?, LayoutError]
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub enum AlignContent {
   Start
   Center
@@ -37,7 +38,7 @@ pub enum AlignContent {
   SpaceBetween
   SpaceAround
   SpaceEvenly
-} derive(Eq)
+}
 pub fn AlignContent::center() -> Self
 pub fn AlignContent::end() -> Self
 pub fn AlignContent::equal(Self, Self) -> Bool
@@ -48,12 +49,13 @@ pub fn AlignContent::space_evenly() -> Self
 pub fn AlignContent::start() -> Self
 pub fn AlignContent::stretch() -> Self
 
+#derive(Eq)
 pub enum AlignItems {
   Start
   Center
   End
   Stretch
-} derive(Eq)
+}
 pub fn AlignItems::center() -> Self
 pub fn AlignItems::end() -> Self
 pub fn AlignItems::equal(Self, Self) -> Bool
@@ -61,6 +63,7 @@ pub fn AlignItems::not_equal(Self, Self) -> Bool
 pub fn AlignItems::start() -> Self
 pub fn AlignItems::stretch() -> Self
 
+#derive(Eq)
 pub enum AlignSelf {
   Auto
   Start
@@ -69,7 +72,7 @@ pub enum AlignSelf {
   Stretch
   FlexStart
   FlexEnd
-} derive(Eq)
+}
 pub fn AlignSelf::auto() -> Self
 pub fn AlignSelf::center() -> Self
 pub fn AlignSelf::end() -> Self
@@ -80,22 +83,24 @@ pub fn AlignSelf::not_equal(Self, Self) -> Bool
 pub fn AlignSelf::start() -> Self
 pub fn AlignSelf::stretch() -> Self
 
+#derive(Eq)
 pub enum Dimension {
   Auto
   Points(Double)
   Percent(Double)
-} derive(Eq)
+}
 pub fn Dimension::auto() -> Self
 pub fn Dimension::equal(Self, Self) -> Bool
 pub fn Dimension::not_equal(Self, Self) -> Bool
 pub fn Dimension::percent(Double) -> Result[Self, LayoutError]
 pub fn Dimension::points(Double) -> Result[Self, LayoutError]
 
+#derive(Eq)
 pub enum FlexBasis {
   Auto
   Points(Double)
   Percent(Double)
-} derive(Eq)
+}
 pub fn FlexBasis::auto() -> Self
 pub fn FlexBasis::equal(Self, Self) -> Bool
 pub fn FlexBasis::not_equal(Self, Self) -> Bool
@@ -200,23 +205,25 @@ pub fn FlexTreeStyle::with_insets(Self, Insets, Insets) -> Self
 pub fn FlexTreeStyle::with_justify(Self, JustifyContent) -> Self
 pub fn FlexTreeStyle::with_wrap(Self, FlexWrap) -> Self
 
+#derive(Eq)
 pub enum FlexWrap {
   NoWrap
   Wrap
   WrapReverse
-} derive(Eq)
+}
 pub fn FlexWrap::equal(Self, Self) -> Bool
 pub fn FlexWrap::no_wrap() -> Self
 pub fn FlexWrap::not_equal(Self, Self) -> Bool
 pub fn FlexWrap::wrap() -> Self
 pub fn FlexWrap::wrap_reverse() -> Self
 
+#derive(Eq)
 pub enum FlowDirection {
   Row
   Column
   RowReverse
   ColumnReverse
-} derive(Eq)
+}
 pub fn FlowDirection::column() -> Self
 pub fn FlowDirection::column_reverse() -> Self
 pub fn FlowDirection::equal(Self, Self) -> Bool
@@ -224,10 +231,11 @@ pub fn FlowDirection::not_equal(Self, Self) -> Bool
 pub fn FlowDirection::row() -> Self
 pub fn FlowDirection::row_reverse() -> Self
 
+#derive(Eq)
 pub(all) enum GridColumnPlacement {
-  AutoColumns(Int)
+  AutoColumns(Int32)
   FullColumns
-} derive(Eq)
+}
 pub fn GridColumnPlacement::equal(Self, Self) -> Bool
 pub fn GridColumnPlacement::not_equal(Self, Self) -> Bool
 
@@ -242,12 +250,12 @@ pub struct GridItem {
   width : Dimension
   height : Dimension
   columns : GridColumnPlacement
-  row_span : Int
+  row_span : Int32
 }
 pub fn GridItem::full_columns(Self) -> Self
 pub fn GridItem::id(Self) -> UInt64
 pub fn GridItem::new(UInt64, Dimension, Dimension) -> Self
-pub fn GridItem::with_span(Self, Int, Int) -> Result[Self, GridLayoutError]
+pub fn GridItem::with_span(Self, Int32, Int32) -> Result[Self, GridLayoutError]
 
 pub struct GridLayout {
   content_bounds : @primitives.Rect
@@ -258,6 +266,7 @@ pub fn GridLayout::content_bounds(Self) -> @primitives.Rect
 pub fn GridLayout::items(Self) -> Array[LayoutBox]
 pub fn GridLayout::overflow(Self) -> Bool
 
+#derive(Eq)
 pub(all) enum GridLayoutError {
   InvalidTrackCount
   CellLimitExceeded
@@ -265,30 +274,31 @@ pub(all) enum GridLayoutError {
   PlacementExhausted
   DuplicateId
   Numeric(LayoutError)
-} derive(Eq)
+}
 pub fn GridLayoutError::equal(Self, Self) -> Bool
 pub fn GridLayoutError::not_equal(Self, Self) -> Bool
 
 pub struct GridTreeStyle {
-  columns : Int
-  rows : Int
+  columns : Int32
+  rows : Int32
   gap_x : Double
   gap_y : Double
   padding : Insets
   border : Insets
 }
-pub fn GridTreeStyle::new(Int, Int) -> Result[Self, GridLayoutError]
+pub fn GridTreeStyle::new(Int32, Int32) -> Result[Self, GridLayoutError]
 pub fn GridTreeStyle::with_gap(Self, Double) -> Result[Self, GridLayoutError]
 pub fn GridTreeStyle::with_gap_x(Self, Double) -> Result[Self, GridLayoutError]
 pub fn GridTreeStyle::with_gap_y(Self, Double) -> Result[Self, GridLayoutError]
 pub fn GridTreeStyle::with_insets(Self, Insets, Insets) -> Self
 
+#derive(Eq)
 pub struct Insets {
   top : Double
   right : Double
   bottom : Double
   left : Double
-} derive(Eq)
+}
 pub fn Insets::all(Double) -> Result[Self, LayoutError]
 pub fn Insets::bottom(Self) -> Double
 pub fn Insets::equal(Self, Self) -> Bool
@@ -299,6 +309,7 @@ pub fn Insets::right(Self) -> Double
 pub fn Insets::top(Self) -> Double
 pub fn Insets::zero() -> Self
 
+#derive(Eq)
 pub enum JustifyContent {
   Start
   Center
@@ -308,7 +319,7 @@ pub enum JustifyContent {
   SpaceEvenly
   FlexStart
   FlexEnd
-} derive(Eq)
+}
 pub fn JustifyContent::center() -> Self
 pub fn JustifyContent::end() -> Self
 pub fn JustifyContent::equal(Self, Self) -> Bool
@@ -329,6 +340,7 @@ pub fn LayoutBox::bounds(Self) -> @primitives.Rect
 pub fn LayoutBox::id(Self) -> UInt64
 pub fn LayoutBox::overflow(Self) -> Bool
 
+#derive(Eq)
 pub enum LayoutError {
   NonFiniteValue
   NegativeValue
@@ -336,7 +348,7 @@ pub enum LayoutError {
   IndefinitePercentage
   DuplicateId
   GeometryFailure
-} derive(Eq)
+}
 pub fn LayoutError::equal(Self, Self) -> Bool
 pub fn LayoutError::not_equal(Self, Self) -> Bool
 
@@ -367,6 +379,7 @@ pub fn TreeLayoutBox::bounds(Self) -> @primitives.Rect
 pub fn TreeLayoutBox::id(Self) -> UInt64
 pub fn TreeLayoutBox::overflow(Self) -> Bool
 
+#derive(Eq)
 pub(all) enum TreeLayoutError {
   DuplicateId
   MissingParent
@@ -379,7 +392,7 @@ pub(all) enum TreeLayoutError {
   MismatchedItem
   UnsupportedIntrinsicGrid
   UnsupportedIntrinsicFlexBasis
-} derive(Eq)
+}
 pub fn TreeLayoutError::equal(Self, Self) -> Bool
 pub fn TreeLayoutError::not_equal(Self, Self) -> Bool
 

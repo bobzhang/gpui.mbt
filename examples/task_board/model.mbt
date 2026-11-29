@@ -1,6 +1,7 @@
 ///|
 /// Errors at the portable demo boundary. Host callbacks only validate and
 /// enqueue values; the application changes during `render_frame`.
+#derive(Eq)
 pub(all) enum BoardError {
   Stopped
   InvalidViewport
@@ -10,7 +11,7 @@ pub(all) enum BoardError {
   AppFailure
   LayoutFailure
   SceneFailure
-} derive(Eq)
+}
 
 ///|
 pub extend BoardError with Eq::{equal, not_equal}

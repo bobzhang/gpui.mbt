@@ -23,18 +23,19 @@ pub fn App::lifecycle(Self) -> AppLifecycle
 pub fn App::lifetime(Self) -> AppLifetime
 pub fn App::new() -> Result[Self, @diagnostics.FrameworkError]
 pub fn App::now_ms(Self) -> UInt64
-pub fn App::pending_work(Self) -> Int
+pub fn App::pending_work(Self) -> Int32
 pub fn[T, R] App::read(Self, Entity[T], (T) -> R) -> Result[R, @diagnostics.FrameworkError]
 pub fn App::request_stop(Self) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn[T] App::revision(Self, Entity[T]) -> Result[UInt64, @diagnostics.FrameworkError]
-pub fn App::run_ready(Self, Int) -> Result[Int, @diagnostics.FrameworkError]
+pub fn App::run_ready(Self, Int32) -> Result[Int32, @diagnostics.FrameworkError]
 pub fn App::schedule_after(Self, UInt64, (TaskContext) -> Result[Unit, @diagnostics.FrameworkError]) -> Result[Task, @diagnostics.FrameworkError]
 pub fn App::start(Self) -> Result[Unit, @diagnostics.FrameworkError]
 pub fn[T] App::update(Self, Entity[T], (Context[T]) -> Result[Unit, @diagnostics.FrameworkError]) -> Result[Unit, @diagnostics.FrameworkError]
 
+#derive(Eq)
 pub struct AppId {
   // private fields
-} derive(Eq)
+}
 pub fn AppId::equal(Self, Self) -> Bool
 pub fn AppId::not_equal(Self, Self) -> Bool
 pub fn AppId::value(Self) -> UInt64
@@ -82,9 +83,10 @@ pub(all) enum EntityEventKind {
   Released
 }
 
+#derive(Eq)
 pub struct EntityId {
   // private fields
-} derive(Eq)
+}
 pub fn EntityId::app_id(Self) -> AppId
 pub fn EntityId::equal(Self, Self) -> Bool
 pub fn EntityId::not_equal(Self, Self) -> Bool
@@ -109,9 +111,10 @@ pub struct TaskContext {
 }
 pub fn TaskContext::is_cancel_requested(Self) -> Result[Bool, @diagnostics.FrameworkError]
 
+#derive(Eq)
 pub struct TaskId {
   // private fields
-} derive(Eq)
+}
 pub fn TaskId::app_id(Self) -> AppId
 pub fn TaskId::equal(Self, Self) -> Bool
 pub fn TaskId::not_equal(Self, Self) -> Bool

@@ -26,6 +26,12 @@ fn stage_operation(
       field.update_composition(text, selection, measure, admit)
     PreviewUtf8(text, anchor, head) =>
       field.update_composition_utf8(text, anchor, head, measure, admit)
+    Insert(text) => {
+      if field.is_composing() {
+        return Err(CompositionActive)
+      }
+      field.replace_selection(text, measure, admit)
+    }
     Commit(text) => {
       if !field.is_composing() {
         return Err(NoComposition)
@@ -45,6 +51,7 @@ fn stage_operation(
   }
   let outcome = match operation {
     Preview(_, _) | PreviewUtf8(_, _, _) => Previewed(candidate)
+    Insert(_) => Inserted(candidate)
     Commit(_) => Committed(candidate)
     Cancel => Cancelled(candidate)
   }

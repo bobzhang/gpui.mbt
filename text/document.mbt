@@ -2,10 +2,11 @@
 /// Immutable text and its directional selection. Offsets are UTF-16 code
 /// units. This foundation does not implement grapheme navigation, composition,
 /// shaping, rendering, clipboard, undo, or platform input.
+#derive(Eq)
 pub struct TextDocument {
   text : String
   selection : TextSelection
-} derive(Eq)
+}
 
 ///|
 pub extend TextDocument with Eq::{not_equal, equal}

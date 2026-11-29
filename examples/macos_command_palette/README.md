@@ -6,29 +6,22 @@ palette. Arrow keys move through enabled results, Enter runs the selected
 command once, and Escape closes it. The sample displays its action and
 background-key counts.
 
-The search adapter accepts printable ASCII characters from ordinary AppKit
-key events and lowercases them before sending them through the shared
-TextField. Matching therefore remains the shared palette's exact substring
-filter over lowercased labels. Backspace, caret navigation, and field clicks
-use the shared TextField. The host does not deliver committed insertText
-callbacks to this sample; non-ASCII key characters, Japanese IME composition,
-candidate windows, paste, and general keyboard-layout behavior are unsupported.
-Command, Control, and Option character shortcuts are consumed while the palette
-is open; they do not provide copy, paste, or other editing commands.
-This sample does not qualify PR #40's native text-input ownership or Kotoeri
-acceptance. macOS accessibility transport is also outside its scope.
+The interactive sample arms the portable `text_host` (`NSTextInputClient`)
+transport whenever the palette opens, pumps preedit/commit/cancel/focus-loss
+observations between frames through `text_adapter` and `text_session`, and
+revokes the transport on close, blur, or teardown. Non-composing committed text
+from `insertText` is inserted directly while idle, and IME preedit updates render
+live in the search field with Escape cancelling active composition before
+dismissing the palette. macOS accessibility transport remains outside its scope,
+and automated E2E still uses synthetic AppKit events rather than physical
+Kotoeri keystrokes.
 
-The opt-in `--text-host` mode is separate from the interactive loop: it opens
-the palette, applies synthetic preedit/commit/cancel frames through
-`text_host`/`text_adapter`, installs each applied field with
-`CommandPalette::install_field`, and checks that the committed query filters
-the list. That is transport evidence only; the interactive loop does not pump
-the text host, so live composition remains unwired.
-
-The opt-in E2E sends synthetic key events through the owned NSWindow and
-checks completed Metal frames. It verifies open, ASCII search, disabled-row
-skipping, activation, cancellation, reopening, and teardown. This is host-event
-and pixel evidence, not physical keyboard or IME evidence.
+The opt-in `--text-host` mode exercises the standalone transport smoke
+(`start` / `Preedit` / `Commit` / `Cancel` / `end` -> `StaleHandle`), while
+`--e2e` drives the interactive window loop end-to-end across open, direct
+search, disabled-row skipping, activation, reopening, live composition preedit
+and Metal pixel verification, composition commit filtering, composition Escape
+cancellation, palette close, background key routing, and teardown.
 
 Build or run on macOS with the repository MoonBit toolchain:
 

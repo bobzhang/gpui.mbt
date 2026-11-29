@@ -245,7 +245,7 @@ python scripts/test-windows-runtime.py --exe _build/native/release/build/cmd/dsh
 - Windows 11 x64、interactive desktop が logged in されていること。
 - Japanese IME（Microsoft IME）が installed / enabled であること。
 - Visual Studio 2022 Build Tools の x64 C++ workload。
-- MoonBit `0.10.15+943464bfa`（現行 CI pin）。
+- MoonBit `1.0.0-rc1+3c0520448`（現行 CI pin）。
 - Git、PowerShell 7、Python 3。
 - 自動実行する場合:
   - OpenSSH Server を有効化し、`sshd` を起動する。

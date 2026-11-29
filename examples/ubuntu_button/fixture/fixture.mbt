@@ -1,5 +1,6 @@
 ///|
 /// Errors from building the portable model/scene fixture.
+#derive(Eq)
 pub(all) enum ButtonDemoError {
   InvalidViewport
   ButtonError(@button.ButtonError)
@@ -8,7 +9,7 @@ pub(all) enum ButtonDemoError {
   SceneError(@scene.SnapshotError)
   AccessibilityError(@accessibility.AccessibilityError)
   StaleFixtureState
-} derive(Eq)
+}
 
 ///|
 pub extend ButtonDemoError with Eq::{not_equal, equal}

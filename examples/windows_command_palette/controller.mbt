@@ -149,19 +149,21 @@ struct PaletteNativeOwner {
 }
 
 ///|
+#derive(Eq)
 enum PaletteNativeKeyDisposition {
   SharedFieldKey
   NativeImeKey
   CancelNativeComposition
-} derive(Eq)
+}
 
 ///|
 /// Holds an invisible-composition Enter/Escape press until the matching native
 /// release is observed, even if its owner or palette epoch changes first.
+#derive(Eq)
 enum PaletteNativeKeyGuard {
   GuardEnter
   GuardEscape
-} derive(Eq)
+}
 
 ///|
 fn palette_native_guard_for_key(
@@ -634,12 +636,13 @@ fn palette_native_cancel_composition(
 }
 
 ///|
+#derive(Eq)
 enum PaletteFrameDecision {
   Accepted
   BusyPending
   RecoverPending
   RejectPending
-} derive(Eq)
+}
 
 ///|
 fn classify_palette_frame(

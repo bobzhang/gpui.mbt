@@ -1,5 +1,6 @@
 ///|
 /// Errors from constructing portable text-measurement and hit-test values.
+#derive(Eq)
 pub enum TextLayoutError {
   InvalidMetrics
   InvalidBaseline
@@ -12,7 +13,7 @@ pub enum TextLayoutError {
   InvalidHitOffset
   InvalidTrailingScalarCount
   HitOffsetMismatch
-} derive(Eq)
+}
 
 ///|
 pub extend TextLayoutError with Eq::{not_equal, equal}

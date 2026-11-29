@@ -229,7 +229,7 @@ python3 scripts/smoke-release-linux.py
   `libssl-dev pkg-config libwayland-dev wayland-protocols libegl1-mesa-dev
   libgles2-mesa-dev libxkbcommon-dev libpango1.0-dev libx11-dev libfontconfig1-dev
   libgl1-mesa-dri libegl-mesa0 weston xvfb xauth xdotool x11-utils xclip fonts-noto-cjk`。
-- MoonBit `0.10.15+943464bfa`（現行 CI pin）。
+- MoonBit `1.0.0-rc1+3c0520448`（現行 CI pin）。
 - SSH-only の場合:
   - `dbus-run-session` と headless Weston で protocol / synthetic E2E は実行できる。
   - 実機 IBus の candidate popup は interactive Wayland session（physical display / VNC）で

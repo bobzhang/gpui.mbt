@@ -368,7 +368,7 @@ fn mac_button_post_test_click(
 fn mac_button_is_escape(kind : @platform.EventKind) -> Bool {
   match kind {
     @platform.Input(
-      @primitives.KeyPressed(key=@primitives.Escape, repeat=false, ..)
+      @primitives.KeyPressed(key=@primitives.Escape, repeat=false, ..),
     ) => true
     _ => false
   }

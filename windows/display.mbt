@@ -7,6 +7,7 @@
 /// integer Hertz value reported by Win32; zero means unavailable or default.
 /// Physical panel dimensions are omitted because Win32 does not provide a
 /// reliable value for every monitor.
+#derive(Eq)
 pub(all) struct DisplayInfo {
   bounds_left_px : Int32
   bounds_top_px : Int32
@@ -26,7 +27,7 @@ pub(all) struct DisplayInfo {
   mode_height_px : Int32
   refresh_rate_hz : Int32
   orientation_degrees : Int32
-} derive(Eq)
+}
 
 ///|
 pub extend DisplayInfo with Eq::{not_equal, equal}

@@ -8,11 +8,12 @@ priv struct FieldHistoryEntry {
 
 ///|
 /// Adjacent edits may extend only the currently open run of the same kind.
+#derive(Eq)
 priv enum FieldHistoryGroupKind {
   Typing
   Backspace
   ForwardDelete
-} derive(Eq)
+}
 
 ///|
 /// Immutable bounded history. These arrays are never returned, and every

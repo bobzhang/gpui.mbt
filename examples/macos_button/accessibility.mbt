@@ -182,7 +182,7 @@ fn MacButtonSession::sync_accessibility(
         match
           host.revoke_button_accessibility(window, binding.transport_token) {
           Err(error) => return Err(error)
-          Ok(_) => Int64::from_int(0)
+          Ok(_) => 0L
         }
       } else {
         binding.transport_token

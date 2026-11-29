@@ -16,7 +16,7 @@ pub struct DiagnosticSink {
 }
 pub fn DiagnosticSink::count(Self, ErrorCode) -> UInt64
 pub fn DiagnosticSink::dropped_count(Self) -> UInt64
-pub fn DiagnosticSink::new(Int) -> Result[Self, SinkConfigError]
+pub fn DiagnosticSink::new(Int32) -> Result[Self, SinkConfigError]
 pub fn DiagnosticSink::record(Self, FrameworkError) -> Unit
 pub fn DiagnosticSink::snapshot(Self) -> Array[Diagnostic]
 pub fn DiagnosticSink::total_count(Self) -> UInt64
@@ -60,7 +60,7 @@ pub fn FrameworkError::task_id(Self) -> UInt64?
 pub fn FrameworkError::window_id(Self) -> UInt64?
 
 pub(all) enum SinkConfigError {
-  CapacityOutOfRange(Int)
+  CapacityOutOfRange(Int32)
 }
 
 // Type aliases

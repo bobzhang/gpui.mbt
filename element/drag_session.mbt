@@ -1,6 +1,7 @@
 ///|
 /// Invalid current bindings, unrepresentable activation geometry, or nested
 /// dispatch. Every error leaves the session unchanged, even on release.
+#derive(Eq)
 pub enum DragDispatchError {
   DuplicateSourceBinding(UInt64)
   DuplicateTargetBinding(UInt64)
@@ -8,7 +9,7 @@ pub enum DragDispatchError {
   UnknownTargetBinding(UInt64)
   CursorOffsetOverflow(UInt64)
   ReentrantDispatch
-} derive(Eq)
+}
 
 ///|
 pub extend DragDispatchError with Eq::{not_equal, equal}
@@ -45,6 +46,7 @@ pub fn[T] DropTarget::new(
 /// Detached, non-restorable session view. Payloads are shallow: reference
 /// values in T retain their identity, without deep-copy or immutability claims.
 /// Pending intentionally contains no payload or latest pointer position.
+#derive(Eq)
 pub enum DragSnapshot[T] {
   Idle
   Pending(source~ : UInt64, origin~ : @primitives.Point)
@@ -53,15 +55,16 @@ pub enum DragSnapshot[T] {
     origin~ : @primitives.Point,
     position~ : @primitives.Point,
     cursor_offset~ : @primitives.Point,
-    payload~ : T
+    payload~ : T,
   )
-} derive(Eq)
+}
 
 ///|
 pub extend DragSnapshot with Eq::{not_equal, equal}
 
 ///|
 /// State changes and a one-shot typed drop, not a window repaint scheduler.
+#derive(Eq)
 pub enum DragDispatchOutcome[T] {
   Unchanged
   Admitted
@@ -70,7 +73,7 @@ pub enum DragDispatchOutcome[T] {
   Cancelled
   Rejected(UInt64)
   Dropped(UInt64, T)
-} derive(Eq)
+}
 
 ///|
 pub extend DragDispatchOutcome with Eq::{not_equal, equal}

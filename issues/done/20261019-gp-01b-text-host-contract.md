@@ -1,14 +1,16 @@
 # GP-01B — native text host seam
 
-Status: open — macOS implementation shipped and consumed. `platform/macos.Host`
-implements `TextInputHost` with an epoch-tagged ordered queue, and the Yami
+Status: done — macOS implementation shipped and consumed. `platform/macos.Host`
+implements `TextInputHost` with an epoch-tagged ordered queue, the Yami
 native adapter (`f4ah6o/yami_kumo_native/ui`) imports `text_host` and applies
-observations through `Mounted::text_input`. Linux and Windows keep their
-host-local editor sessions. No real IME profile is claimed.
+observations through `Mounted::text_input`, and `examples/macos_command_palette`
+pumps the armed text host in its live `--run` and `--e2e` loops. Linux and
+Windows keep their host-local editor sessions. No real IME profile is claimed
+(`real_ime: NOT_RUN`).
 
 Priority: P1
-Decision date: 2026-10-19
-Parent: [M3 coordination](20261019-m3-textfield-dialog-coordination.md)
+Decision date: 2026-10-19 (updated 2026-11-28)
+Parent: [M3 coordination](../open/20261019-m3-textfield-dialog-coordination.md)
 Depends on: GP-01A (`text_session/`, merged)
 Unblocks: GP-02-L/W/M, Yami YK-06, native Dialog work
 
@@ -68,5 +70,7 @@ The `Backend` trait does not change. A host that does not implement
       `end_host_text`), and `platform/macos_app.MacosTextFieldHost` wires one
       CoreText-backed field to it. `examples/macos_command_palette --text-host`
       installs applied fields through `CommandPalette::install_field`.
-- [ ] Interactive palette composition: the `--run` loop does not pump the text
-      host, so live composition is unwired.
+- [x] Interactive palette composition: the `--run` / `--e2e` loop arms and
+      pumps `MacPaletteTextHost` via `kind: 20` epoch-tagged event mirrors and
+      `SessionOperation::Insert` / `Preedit` / `Commit` / `Cancel`, tested by
+      synthetic AppKit E2E (`real_ime: NOT_RUN`).

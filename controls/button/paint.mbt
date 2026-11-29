@@ -1,10 +1,11 @@
 ///|
 /// Errors from assembling a button's bounded scene items.
+#derive(Eq)
 pub(all) enum ButtonPaintError {
   InvalidItemId
   InvalidBounds
   SceneFailure(@scene.SnapshotError)
-} derive(Eq)
+}
 
 ///|
 pub extend ButtonPaintError with Eq::{not_equal, equal}

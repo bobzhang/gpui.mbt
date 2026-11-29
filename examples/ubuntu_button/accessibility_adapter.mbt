@@ -15,10 +15,11 @@ pub(all) enum UbuntuButtonAccessibilityError {
 ///|
 /// Opaque callback handle for one continuously exported projection node.
 /// `scope` is an opaque projection identity; neither part flattens NodeId.
+#derive(Eq)
 pub struct UbuntuButtonAdapterToken {
   priv scope : @native.AccessibilityExportId
   priv sequence : UInt64
-} derive(Eq)
+}
 
 ///|
 pub extend UbuntuButtonAdapterToken with Eq::{not_equal, equal}

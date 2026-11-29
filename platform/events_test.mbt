@@ -85,7 +85,7 @@ test "event ingress keeps ordered composition transactions" {
   assert_true(
     drained[1].kind()
     is @platform.Composition(
-      @primitives.Update(text="にほんご", cursor_utf16=4)
+      @primitives.Update(text="にほんご", cursor_utf16=4),
     ),
   )
   assert_true(

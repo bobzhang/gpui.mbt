@@ -40,10 +40,12 @@ On macOS 13+ with Xcode command-line tools:
 The demo opens an AppKit window and renders with Metal. Click the quad or press Space to change it. See [the macOS guide](docs/macos-native.md) for build, smoke, and native-test commands.
 
 The [macOS command-palette sample](examples/macos_command_palette/README.md)
-uses the shared picker and TextField with a bounded lower-ASCII keyDown adapter.
-Run `./script/build_macos_command_palette.sh --e2e` for its synthetic native
-event, frame-pixel, and lifecycle checks. This sample does not qualify general
-text input, Japanese IME, physical keyboard input, or palette accessibility.
+composes the shared picker and `TextField` with `MacPaletteTextHost` live
+preedit/commit/cancel composition over AppKit/Metal. Run
+`./script/build_macos_command_palette.sh --e2e` for its synthetic native event,
+Metal pixel, and close/reopen lifecycle checks. This sample does not qualify
+physical keyboard input, real Japanese IME (`real_ime: NOT_RUN`), or palette
+accessibility.
 
 ### Ubuntu / Wayland
 
@@ -99,7 +101,7 @@ The headless API can be used independently of a native window backend. This is t
 ```mbt nocheck
 pub fn increment(
   app : @core.App,
-  entity : @core.Entity[Int],
+  entity : @core.Entity[Int32],
 ) -> Result[Unit, @diagnostics.FrameworkError] {
   app.update(entity, context => {
     match context.get() {
@@ -114,33 +116,68 @@ pub fn increment(
 }
 ```
 
+### Headless layout, input, scene snapshot, and `WindowView`
+
+The full headless pipeline builds a declarative `@element.Element` tree, runs
+layout and prepaint, routes focused input through `ElementTree`, emits a
+`@scene.SceneSnapshot`, and plugs into `@app.WindowView` (tested end-to-end in
+[examples/headless/example_test.mbt](examples/headless/example_test.mbt)):
+
+```mbt nocheck
+let root = @element.Element::root(
+  1UL,
+  @layout.FlexTreeStyle::new(@layout.FlowDirection::column()),
+).with_child(
+  @element.Element::new(@layout.FlexItem::new(2UL, dim_w, dim_h, leaf_size))
+  .with_focusable(true)
+  .with_background(Some(bg)),
+)
+let prepainted = root.request_layout(viewport)?.prepaint()?
+let focused = prepainted.tree().with_focus(2UL)?
+let _ = focused.dispatch_input_with(key_event, fn(ctx, _ev) { Ok(()) })?
+let snapshot = prepainted.paint_snapshot(1.0)?
+```
+
+Implement `@app.WindowView` (`handle_event`, `scene`, `after_present`,
+`on_idle`) and pass it to `@app.run_window(backend, window, view)` to drive the
+same portable view across `@testing.ScriptedBackend` (`platform/testing`) or native hosts
+(`macOS`, `ubuntu`, `windows`, `x11`).
+
 Subscriptions are explicitly canceled with `unsubscribe`. Deterministic timer tests use `App::advance_time_by`. Generic entity payloads should use immutable or copy-on-write values; the ownership caveat is documented in [status and limits](docs/status.md).
 
 ## Packages
+
+### Application-facing packages
 
 | Package | What it provides |
 | --- | --- |
 | `app/` | Reusable `WindowView` runtime, sampled metrics, frame validation, close/exit policy and bounded loops |
 | `core/` | Application lifetime, entities, scoped contexts, subscriptions, scheduler and timers |
 | `primitives/` | Shared geometry, colors, input values, and portable primitives |
+| `layout/` | Deterministic flex and bounded grid layout, plus recursive layout trees |
+| `element/` | Element trees, hit testing, event routing, focus scopes, scroll state, drag sessions, `UniformList`, and element-to-scene bridging |
+| `scene/` | Quad paint commands, `SceneBuilder`, bounded text snapshot items, validation, canonical snapshots, transforms, opacity, and clips |
 | `text/` | UTF-16 documents, strict UTF-8 scalar-offset conversion, directional selections, and immutable composition values; no host IME or rendering |
 | `text_layout/` | Portable intrinsic text-measurement contract and copied layout/caret/hit values; depends only on `text/` and `primitives/` |
-| `platform/linux_text/` | Linux-only PangoFT2 implementation of copied measurement geometry and a private grayscale-mask raster boundary; native handles stay behind the FFI boundary |
-| `layout/` | Deterministic flex layout and recursive layout trees |
-| `element/` | Element trees, hit testing, event routing, focus, scroll state, drag gestures, and element-to-scene bridging |
 | `controls/button/` | Shared enabled, loading, focus, keyboard/pointer activation, and scene-paint semantics |
 | `controls/text_field/` | Bounded single-line document/selection editing, word navigation and deletion, pointer drag selection, double/triple-click word selection from host-published multi-click events, composition transactions, undo/redo and paint items |
-| `text_session/` | Live composition ownership, window/root/field generations, ordered preview/commit/cancel and observed end resolution |
-| `text_host/` | Optional native text transport: host-issued epochs, committed document, caret/candidate geometry and ordered events |
-| `text_adapter/` | Portable glue between one `TextInputHost` and one live `TextSession`; validates epoch/window, maps observations to session operations, republishes the committed document and caret, and can apply an already-fetched observation after the caller re-binds the session |
+| `controls/command_palette/` | Shared bounded command-palette picker, committed-text filtering, focus guard, and `GuiBinding` dispatch |
 | `accessibility/` | Portable semantic tree, node identities, roles, state, bounded text value/selection for editable and static text, and `Invoke` action validation |
-| `scene/` | Quad paint commands, bounded text snapshot items, validation, canonical snapshots, transforms, opacity, and clips |
-| `platform/` | Portable backend/window/event contracts plus the macOS backend |
+
+### Platform backends & host adapters
+
+| Package | What it provides |
+| --- | --- |
+| `platform/` | Portable backend/window/event contracts plus the macOS backend (`platform/macos`) |
 | `platform/macos_app/` | Reusable macOS app-layer CoreText labels, TextField callbacks, cursor state, window startup and the `MacosTextFieldHost` text-host integration |
+| `platform/linux_text/` | Linux-only PangoFT2 implementation of copied measurement geometry and a private grayscale-mask raster boundary; native handles stay behind the FFI boundary |
 | `platform/windows_app/` | Reusable Windows app-layer DirectWrite labels, TextField callbacks, cursor state and window startup |
 | `ubuntu/` | Ubuntu Wayland/EGL/GLES2 native backend |
 | `x11/` | Experimental Xlib/EGL/GLES2 native backend |
 | `windows/` | Experimental Win32/D3D11 WARP backend slice |
+| `text_session/` | Live composition ownership, window/root/field generations, ordered preview/commit/cancel/insert and observed end resolution |
+| `text_host/` | Optional native text transport: host-issued epochs, committed document, caret/candidate geometry and ordered events |
+| `text_adapter/` | Portable glue between one `TextInputHost` and one live `TextSession`; validates epoch/window, maps observations to session operations, republishes the committed document and caret, and applies already-fetched observations |
 | `capability/` | Typed semantic capabilities, validation, schema projection, and registry |
 | `mcp/` | Optional modern MCP inventory, schema projection, stateless wire router, and in-process dispatch adapter |
 | `migration/host_services/` | Bounded portable service requests/completions and default-deny host-service policy |
@@ -148,6 +185,8 @@ Subscriptions are explicitly canceled with `unsubscribe`. Deterministic timer te
 
 ## Documentation
 
+- [Documentation index (all 61 docs)](docs/README.md)
+- [Issue tracker index (milestones & backlog)](issues/README.md)
 - [Status, current limits, and roadmap](docs/status.md)
 - [Product model](docs/product.md)
 - [Architecture and dependency boundaries](docs/architecture.md)

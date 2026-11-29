@@ -15,7 +15,7 @@ import {
 }
 
 // Values
-pub fn[V : @app.WindowView] run_main_window(@windows.Host, WindowsWindowConfig, V, timeout_ms? : Int, max_ticks? : Int?, present_on_start? : Bool) -> Result[@app.WindowRunOutcome, @diagnostics.FrameworkError]
+pub fn[V : @app.WindowView] run_main_window(@windows.Host, WindowsWindowConfig, V, timeout_ms? : Int32, max_ticks? : Int32?, present_on_start? : Bool) -> Result[@app.WindowRunOutcome, @diagnostics.FrameworkError]
 
 // Errors
 
@@ -43,24 +43,25 @@ pub fn WindowsTextFieldAdapter::hit(Self, @text.TextDocument, @primitives.Point)
 pub fn WindowsTextFieldAdapter::measure(Self, @text.TextDocument) -> Result[@text_layout.TextMeasurement, @text_field.TextFieldError]
 pub fn WindowsTextFieldAdapter::new(Double) -> Result[Self, @text_field.TextFieldError]
 
+#derive(Eq)
 pub(all) enum WindowsTextPaintError {
   Text(@windows_text.WindowsTextError)
   Scene(@scene.SceneBuilderError)
   UnsupportedText
   InvalidMetrics
-} derive(Eq)
+}
 pub fn WindowsTextPaintError::equal(Self, Self) -> Bool
 pub fn WindowsTextPaintError::not_equal(Self, Self) -> Bool
 
 pub struct WindowsTextPainter {
   // private fields
 }
-pub fn WindowsTextPainter::cache_entries(Self) -> Int
-pub fn WindowsTextPainter::cache_hits(Self) -> Int
-pub fn WindowsTextPainter::cache_misses(Self) -> Int
-pub fn WindowsTextPainter::label(Self, @scene.SceneBuilder, @primitives.Rect, String, Double, @primitives.Color, @scene.TextAlign, @scene.TextVerticalAlign, Int?) -> Result[Unit, WindowsTextPaintError]
+pub fn WindowsTextPainter::cache_entries(Self) -> Int32
+pub fn WindowsTextPainter::cache_hits(Self) -> Int32
+pub fn WindowsTextPainter::cache_misses(Self) -> Int32
+pub fn WindowsTextPainter::label(Self, @scene.SceneBuilder, @primitives.Rect, String, Double, @primitives.Color, @scene.TextAlign, @scene.TextVerticalAlign, Int32?) -> Result[Unit, WindowsTextPaintError]
 pub fn WindowsTextPainter::measure(Self, String, Double) -> Result[TextMetrics, WindowsTextPaintError]
-pub fn WindowsTextPainter::new(Int) -> Result[Self, WindowsTextPaintError]
+pub fn WindowsTextPainter::new(Int32) -> Result[Self, WindowsTextPaintError]
 
 pub(all) struct WindowsWindowConfig {
   title : String

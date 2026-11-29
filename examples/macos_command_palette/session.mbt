@@ -44,6 +44,7 @@ struct MacPaletteSession {
   actions : Ref[Int32]
   last_action : Ref[String]
   background_keys : Ref[Int32]
+  mut text_host : MacPaletteTextHost?
   mut width : Double
   mut height : Double
   mut scale : Double
@@ -271,6 +272,7 @@ fn MacPaletteSession::new(
     actions,
     last_action,
     background_keys: Ref(0),
+    text_host: None,
     width,
     height,
     scale,
@@ -288,14 +290,16 @@ fn MacPaletteSession::epoch(self : MacPaletteSession) -> Int32 {
 }
 
 ///|
-/// Command+K is the sample's only native opener. Plain key events provide
-/// lowercased ASCII query characters; the native host does not create TextInput.
+/// Command+K is the sample's only native opener. While the palette is open,
+/// `MacPaletteTextHost` receives committed text and IME preedits through
+/// AppKit's `NSTextInputClient` transport; `mac_palette_plain_key_text` keeps
+/// direct `KeyPressed` fallback support for headless session tests.
 fn mac_palette_is_opener(input : @primitives.InputEvent) -> Bool {
   match input {
     @primitives.KeyPressed(
       key=@primitives.Character(letter),
       modifiers~,
-      repeat=false
+      repeat=false,
     ) =>
       (letter == "k" || letter == "K") &&
       modifiers.meta() &&
@@ -331,7 +335,7 @@ fn mac_palette_plain_key_text(input : @primitives.InputEvent) -> String? {
     @primitives.KeyPressed(
       key=@primitives.Character(value),
       modifiers~,
-      repeat=_
+      repeat=_,
     ) if !modifiers.control() && !modifiers.meta() && !modifiers.alt() =>
       if mac_palette_printable_ascii(value) {
         Some(value.to_lower())
@@ -402,6 +406,10 @@ fn MacPaletteSession::handle_input(
       event, mac_palette_measure, mac_palette_admit, mac_palette_hit,
     ) {
     Ok(value) => value
+    Err(@command_palette.Field(@text_field.CompositionActive)) =>
+      // Pointer clicks or stray direct edits while an IME preedit is active
+      // are consumed without terminating the palette; AppKit owns resolution.
+      return Ok(true)
     Err(_) =>
       return Err(
         mac_palette_error(
@@ -563,14 +571,14 @@ fn MacPaletteTextHost::pump(
     Ok(None) => return Ok(@text_adapter.Idle)
     Ok(Some(value)) => value
   }
-  // Only a preview may start from the current field. Commits and cancels must
-  // keep the session's own composition state, so they are never re-bound.
+  // While idle, re-bind before either a preview or a direct commit so ordinary
+  // keyboard edits/navigation since the last observation are preserved.
   let session_field = self.session.snapshot().field()
-  let starts_preview = match event.kind() {
-    @text_host.Preedit(..) => true
+  let rebind_if_idle = match event.kind() {
+    @text_host.Preedit(..) | @text_host.Commit(..) => true
     _ => false
   }
-  if starts_preview &&
+  if rebind_if_idle &&
     !session_field.is_composing() &&
     session_field.revision() != current.revision() {
     match self.session.rebind(self.window, self.root, current) {
@@ -617,6 +625,102 @@ fn MacPaletteTextHost::end(
   host : @macos.Host,
 ) -> Result[Unit, @text_adapter.HostTextError] {
   @text_adapter.end_host_text(self.session, host, self.binding)
+}
+
+///|
+fn MacPaletteSession::end_text_host(
+  self : MacPaletteSession,
+  host : @macos.Host,
+) -> Unit {
+  match self.text_host {
+    Some(holder) => {
+      self.text_host = None
+      ignore(holder.end(host))
+    }
+    None => ()
+  }
+}
+
+///|
+fn MacPaletteSession::sync_text_host(
+  self : MacPaletteSession,
+  host : @macos.Host,
+  window : @platform.WindowId,
+) -> Result[Unit, @diagnostics.FrameworkError] {
+  if !self.palette.is_open() {
+    self.end_text_host(host)
+    return Ok(())
+  }
+  let current = self.palette.field()
+  match self.text_host {
+    None =>
+      match MacPaletteTextHost::start(host, window, 1UL, current) {
+        Ok(holder) => {
+          self.text_host = Some(holder)
+          Ok(())
+        }
+        Err(error) => Err(error)
+      }
+    Some(holder) =>
+      if current.is_composing() {
+        Ok(())
+      } else {
+        match current.caret_rect() {
+          Err(_) => Ok(())
+          Ok(caret) =>
+            match
+              host.update_text_input(
+                holder.binding().epoch(),
+                @text_host.TextInputState::new(
+                  current.committed_document(),
+                  caret,
+                ),
+              ) {
+              Ok(_) => Ok(())
+              Err(error) => Err(error)
+            }
+        }
+      }
+  }
+}
+
+///|
+fn MacPaletteSession::pump_text_host(
+  self : MacPaletteSession,
+  host : @macos.Host,
+) -> Result[Bool, @diagnostics.FrameworkError] {
+  let mut changed = false
+  while self.palette.is_open() {
+    let holder = match self.text_host {
+      Some(value) => value
+      None => break
+    }
+    match holder.pump(host, self.palette.field()) {
+      Err(error) => return Err(error)
+      Ok(@text_adapter.Idle) => break
+      Ok(@text_adapter.FocusLost) => {
+        self.text_host = None
+        match self.blur() {
+          Ok(_) => {
+            changed = true
+            break
+          }
+          Err(error) => return Err(error)
+        }
+      }
+      Ok(@text_adapter.Applied(_)) =>
+        match self.palette.install_field(holder.field()) {
+          Ok(_) => changed = true
+          Err(_) =>
+            return Err(
+              mac_palette_error(
+                "palette_text_install", "the palette rejected a composition field",
+              ),
+            )
+        }
+    }
+  }
+  Ok(changed)
 }
 
 ///|

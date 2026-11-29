@@ -259,7 +259,7 @@ test "session resolves current activation value and bounds then freezes them" {
       payload="B",
       origin~,
       position~,
-      cursor_offset~
+      cursor_offset~,
     ) &&
     origin == element_point(10, 10) &&
     position == element_point(14, 15) &&
@@ -295,10 +295,11 @@ test "session resolves current activation value and bounds then freezes them" {
 }
 
 ///|
+#derive(Eq)
 struct SessionPayload {
   color : Int32
   logical_position : @primitives.Point
-} derive(Eq)
+}
 
 ///|
 test "session typed payload is distinct from preview offset and pointer position" {

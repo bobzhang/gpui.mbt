@@ -20,7 +20,7 @@ pub(all) enum TextSessionEvent {
     text~ : String,
     cursor_utf16~ : Int32?,
     attributes~ : Array[Int32],
-    replacement_range~ : @text.TextRange
+    replacement_range~ : @text.TextRange,
   )
   Inserted(text~ : String, replacement_range~ : @text.TextRange)
   CompositionEnded
@@ -512,7 +512,7 @@ fn session_decode_event(
           Some(
             Platform(
               @platform.Event::new(
-                @platform.WindowId::new(Int64::from_int(data[1].to_int())),
+                @platform.WindowId::new(data[1].to_int().to_int64()),
                 data[2].to_int64(),
                 data[3],
                 kind,
@@ -547,7 +547,7 @@ fn session_decode_event(
       return Err(session_decode_error(operation))
     }
     let target : TextSessionTarget = {
-      window: @platform.WindowId::new(Int64::from_int(data[1].to_int())),
+      window: @platform.WindowId::new(data[1].to_int().to_int64()),
       sequence: data[2].to_int64(),
       epoch: data[11].to_int(),
       owner_generation: data[10].to_int(),
@@ -770,9 +770,9 @@ test "Windows text session decoder preserves UTF-16 ranges and attributes" {
       Some(
         TextSession(
           target,
-          Marked(text~, cursor_utf16~, attributes~, replacement_range~)
-        )
-      )
+          Marked(text~, cursor_utf16~, attributes~, replacement_range~),
+        ),
+      ),
     ) => {
       assert_eq(text, "あ😀")
       assert_true(target.window == @platform.WindowId::new(9L))
