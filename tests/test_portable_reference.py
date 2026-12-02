@@ -1,0 +1,42 @@
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+from scripts import replay_bounds_intersects as replay
+
+
+class ReplayTest(unittest.TestCase):
+    def test_prior_rows_cannot_be_rebaselined(self):
+        previous = replay.fixture(replay.DATA, 'bounds-intersects')
+        _, cases, expected = previous
+        replay.preserve(previous, cases, expected)
+        for altered, values in ((cases[1:], expected), (cases, dict(expected, overlap=False))):
+            with self.assertRaisesRegex(ValueError, 'prior passing case'):
+                replay.preserve(previous, altered, values)
+
+    def test_actual_must_match_values_types_and_keys(self):
+        _, _, expected = replay.fixture(replay.DATA, 'bounds-intersects')
+        passed = lambda actual: all(row['match'] for row in replay.compare('bounds-intersects', expected, actual))
+        self.assertTrue(passed(expected))
+        for mutated in ({}, dict(expected, extra=False), dict(expected, overlap=False), dict(expected, overlap=1)):
+            self.assertFalse(passed(mutated))
+        with self.assertRaisesRegex(ValueError, 'duplicate key'):
+            replay.decode('{"abc":true,"abc":false}')
+
+    def test_hash_drift_and_empty_corpus_even_when_rebound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'recording'
+            shutil.copytree(replay.DATA, data)
+            cases = data / 'bounds_intersects_cases.json'
+            cases.write_bytes(b'[]')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                replay.fixture(data, 'bounds-intersects')
+            path = data / 'bounds-intersects.json'
+            manifest = json.loads(path.read_bytes())
+            manifest['cases_sha256'] = hashlib.sha256(cases.read_bytes()).hexdigest()
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, 'empty'):
+                replay.fixture(data, 'bounds-intersects')

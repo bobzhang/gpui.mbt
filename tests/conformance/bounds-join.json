@@ -1,0 +1,6 @@
+{
+  "source_revision": "990565e563c9973425dac6dd72606b0d2dd9e21f",
+  "upstream_test": "test:crates/gpui/src/geometry.rs::test_bounds_join",
+  "cases_sha256": "ab32f6f223ddfc7f1230ac395c245ec12a09217795d35d76b3b28426f53e7b08",
+  "reference_sha256": "94d48184039d963b92a57b126c593e6646e9a2183595a547bf558963c57b791f"
+}
