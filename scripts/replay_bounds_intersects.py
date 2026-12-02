@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests/conformance'
-FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains')
+FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32')
 TARGETS = ('js', 'native', 'wasm', 'wasm-gc')
 
 
@@ -41,6 +41,8 @@ def coordinates(value, count=4):
 
 
 def valid(family, value):
+    if family == 'pixels-to-i32':
+        return type(value) in (int, float) and math.isfinite(value) and value == int(value)
     if family != 'bounds-join':
         return type(value) is bool
     return isinstance(value, dict) and value.keys() == {'join', 'union'} and all(
@@ -58,19 +60,27 @@ def fixture(data, family):
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
     ids = []
-    other, count = ('point', 2) if family == 'bounds-contains' else ('b', 4)
-    for case in cases:
-        if (case.keys() != {'id', 'a', other} or not isinstance(case['id'], str)
-                or not case['id'] or not coordinates(case['a']) or not coordinates(case[other], count)):
-            raise ValueError(f'invalid case: {case}')
-        ids.append(case['id'])
+    if family == 'pixels-to-i32':
+        tokens = {'12.9', '-12.9', 'f32::MAX', 'f32::MIN', 'INFINITY', 'NEG_INFINITY', 'NAN'}
+        for case in cases:
+            if (case.keys() != {'id', 'token'} or case['id'] not in tokens
+                    or case['token'] != case['id']):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
+    else:
+        other, count = ('point', 2) if family == 'bounds-contains' else ('b', 4)
+        for case in cases:
+            if (case.keys() != {'id', 'a', other} or not isinstance(case['id'], str)
+                    or not case['id'] or not coordinates(case['a']) or not coordinates(case[other], count)):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
     if len(set(ids)) != len(ids):
         raise ValueError('duplicate input id')
     expected = {}
     for line in bound(data / f'{family}-reference.ndjson', manifest['reference_sha256']).splitlines():
         row = decode(line)
         key = row.pop('id')
-        field = family.removeprefix('bounds-')
+        field = 'i32' if family == 'pixels-to-i32' else family.removeprefix('bounds-')
         value = row[field] if family != 'bounds-join' and row.keys() == {field} else row
         if key in expected or not valid(family, value):
             raise ValueError(f'duplicate or malformed reference: {key}')

@@ -40,3 +40,13 @@ class ReplayTest(unittest.TestCase):
             path.write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, 'empty'):
                 replay.fixture(data, 'bounds-intersects')
+
+    def test_pixels_requires_integral_numbers(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'pixels-to-i32')
+        self.assertEqual(len(cases), 7)
+        self.assertEqual(expected['NAN'], 0)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('pixels-to-i32', expected, actual))
+        self.assertTrue(passed(expected))
+        for mutated in (dict(expected, NAN=False), dict(expected, **{'12.9': 12.5})):
+            self.assertFalse(passed(mutated))
