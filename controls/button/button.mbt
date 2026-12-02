@@ -258,11 +258,12 @@ pub fn Button::handle_input(
 ) -> (Button, ButtonInput) {
   match event {
     @primitives.PointerMoved(position~) => {
-      let hovered = self.can_activate() && self.bounds.contains(position)
+      let hovered = self.can_activate() &&
+        self.bounds.contains_pointer(position)
       ({ ..self, hovered, }, button_input(false, None))
     }
     @primitives.PointerButtonPressed(position~, button=@primitives.Primary, ..) =>
-      if !self.bounds.contains(position) {
+      if !self.bounds.contains_pointer(position) {
         (self, button_input(false, None))
       } else if !self.can_activate() {
         (self, button_input(true, None))
@@ -279,7 +280,7 @@ pub fn Button::handle_input(
       if !self.armed_pointer {
         (self, button_input(false, None))
       } else {
-        let inside = self.bounds.contains(position)
+        let inside = self.bounds.contains_pointer(position)
         let next = {
           ..self,
           armed_pointer: false,

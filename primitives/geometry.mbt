@@ -184,11 +184,30 @@ pub fn Rect::contains(self : Rect, point : Point) -> Bool {
 }
 
 ///|
+/// Pointer coverage includes the top and left edges, not the bottom or right.
+pub fn Rect::contains_pointer(self : Rect, point : Point) -> Bool {
+  point.x >= self.left() &&
+  point.x < self.right() &&
+  point.y >= self.top() &&
+  point.y < self.bottom()
+}
+
+///|
 pub fn Rect::contains_rect(self : Rect, other : Rect) -> Bool {
   other.left() >= self.left() &&
   other.right() <= self.right() &&
   other.top() >= self.top() &&
   other.bottom() <= self.bottom()
+}
+
+///|
+/// Test GPUI bounds overlap. Touching outer edges do not intersect, but
+/// a zero extent strictly inside the opposite interval does.
+pub fn Rect::intersects(self : Rect, other : Rect) -> Bool {
+  self.left() < other.right() &&
+  self.right() > other.left() &&
+  self.top() < other.bottom() &&
+  self.bottom() > other.top()
 }
 
 ///|
@@ -246,6 +265,19 @@ pub fn Rect::union(self : Rect, other : Rect) -> Result[Rect, GeometryError] {
       Ok(_) => Err(BoundsNotRepresentable)
       Err(error) => Err(error)
     }
+  }
+}
+
+///|
+/// Join accumulated bounds, ignoring empty rectangles. When both are empty,
+/// keep the right-hand rectangle, as GPUI does.
+pub fn Rect::join(self : Rect, other : Rect) -> Result[Rect, GeometryError] {
+  if self.size.width == 0 || self.size.height == 0 {
+    Ok(other)
+  } else if other.size.width == 0 || other.size.height == 0 {
+    Ok(self)
+  } else {
+    self.union(other)
   }
 }
 

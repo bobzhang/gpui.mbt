@@ -66,6 +66,24 @@ test "rectangles contain representable edges and compose geometry operations" {
 }
 
 ///|
+test "bounds intersection predicate distinguishes touching from interior" {
+  let a = test_rect(0, 0, 5, 5)
+  for
+    pair in [
+      (test_rect(5, 1, 2, 2), false),
+      (test_rect(1, 5, 2, 2), false),
+      (test_rect(5, 5, 2, 2), false),
+      (test_rect(1, 1, 0, 0), true),
+      (test_rect(-1, -1, 2, 2), true),
+      (test_rect(0, 6, 5, 1), false),
+    ] {
+    let (b, expected) = pair
+    assert_eq(a.intersects(b), expected)
+    assert_eq(b.intersects(a), expected)
+  }
+}
+
+///|
 test "geometry scale round trips and rejects overflow" {
   let point = match @primitives.Point::new(1.5, -2.25) {
     Ok(value) => value
