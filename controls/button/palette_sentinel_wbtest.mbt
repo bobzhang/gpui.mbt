@@ -66,6 +66,7 @@ fn palette_expected_items(
       opacity=1.0,
       clip_chain_id=None,
       font_family=None,
+      color_runs=None,
     ),
   ]
 }

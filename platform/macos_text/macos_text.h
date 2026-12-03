@@ -26,6 +26,10 @@ int32_t gpui_macos_text_raster_v2(const uint8_t *text, int32_t text_length,
                                   const uint8_t *family, int32_t family_length,
                                   double font_size_px, double scale,
                                   GpuiMacosTextMask *output);
+int32_t gpui_macos_text_offsets_v1(const uint8_t *text, int32_t text_length,
+                                   const uint8_t *family, int32_t family_length,
+                                   double font_size_px, const int32_t *indices,
+                                   int32_t count, double *offsets_out);
 void gpui_macos_text_raster_free(GpuiMacosTextMask *mask);
 
 #endif

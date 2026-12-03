@@ -655,7 +655,16 @@ static int present(GPWindow *w, const uint8_t *bytes, int32_t len) {
       n(scene,@"scale") != w.scale) return 5;
   NSArray *items = scene[@"items"];
   if (items.count > 65536) return 13;
-  NSMutableData *data = [NSMutableData dataWithLength:sizeof(Draw) * items.count];
+  /* A text item with color runs draws one slice per run and per gap. */
+  NSUInteger draw_capacity = items.count;
+  for (NSDictionary *item in items) {
+    if (![item isKindOfClass:NSDictionary.class]) return 5;
+    NSArray *runs = item[@"color_runs"];
+    if (runs && ![runs isKindOfClass:NSArray.class]) return 5;
+    if (runs.count > 1024) return 13;
+    draw_capacity += 2 * runs.count;
+  }
+  NSMutableData *data = [NSMutableData dataWithLength:sizeof(Draw) * draw_capacity];
   if (!data) return 13;
   Draw *draws = data.mutableBytes;
   NSMutableArray<id<MTLTexture>> *textures = [NSMutableArray new];
@@ -682,6 +691,9 @@ static int present(GPWindow *w, const uint8_t *bytes, int32_t len) {
         !valid_json_number(item[@"opacity"])) return 5;
     float uv[4] = {0, 0, 1, 1};
     NSUInteger texture_index = 0;
+    /* Horizontal slices of the item, each with its color (in item-local x;
+     * the outermost reach past the text so overhanging ink keeps its color). */
+    NSMutableArray<NSArray *> *segments = nil;
     if (is_text) {
       NSDictionary *origin_value = is_text_run ? item[@"text_origin"] : nil;
       if ((is_text_run && !valid_json_numeric_fields(origin_value, @[@"x", @"y"])) ||
@@ -703,6 +715,51 @@ static int present(GPWindow *w, const uint8_t *bytes, int32_t len) {
           item_bounds, NSMakePoint(origin_x, origin_y), &text_bounds, uv, &empty, &text_error);
       if (text_error) return text_error;
       if (empty) continue;
+      NSArray *runs = item[@"color_runs"];
+      BOOL translation_only = n(transform, @"a") == 1 && n(transform, @"b") == 0 &&
+                              n(transform, @"c") == 0 && n(transform, @"d") == 1;
+      if (runs.count > 0 && translation_only) {
+        NSString *text_value = item[@"text"];
+        NSData *text_utf8 = [text_value dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+        NSData *family_utf8 = [family dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+        if (!text_utf8 || !family_utf8) return 5;
+        NSUInteger index_count = 2 * runs.count;
+        int32_t *indices = calloc(index_count, sizeof(int32_t));
+        double *offsets = calloc(index_count, sizeof(double));
+        if (!indices || !offsets) { free(indices); free(offsets); return 13; }
+        NSInteger previous_end = 0;
+        int run_error = 0;
+        for (NSUInteger r = 0; r < runs.count && !run_error; r++) {
+          NSDictionary *run = runs[r];
+          if (![run isKindOfClass:NSDictionary.class] ||
+              !valid_json_number(run[@"start"]) || !valid_json_number(run[@"end"]) ||
+              !valid_json_numeric_fields(run[@"color"], @[@"red", @"green", @"blue", @"alpha"])) {
+            run_error = 5; break;
+          }
+          NSInteger start = (NSInteger)n(run, @"start"), end = (NSInteger)n(run, @"end");
+          if (start < previous_end || start >= end || end > (NSInteger)text_value.length) { run_error = 5; break; }
+          indices[2 * r] = (int32_t)start;
+          indices[2 * r + 1] = (int32_t)end;
+          previous_end = end;
+        }
+        if (!run_error &&
+            gpui_macos_text_offsets_v1(text_utf8.bytes, (int32_t)text_utf8.length,
+                family_utf8.bytes, (int32_t)family_utf8.length, font_size, indices,
+                (int32_t)index_count, offsets))
+          run_error = 5;
+        if (run_error) { free(indices); free(offsets); return run_error; }
+        segments = [NSMutableArray arrayWithCapacity:index_count + 1];
+        double previous_x = -1e9;
+        for (NSUInteger r = 0; r < runs.count; r++) {
+          double x0 = origin_x + offsets[2 * r], x1 = origin_x + offsets[2 * r + 1];
+          if (x0 > previous_x) [segments addObject:@[@(previous_x), @(x0), color]];
+          [segments addObject:@[@(x0), @(x1), runs[r][@"color"]]];
+          previous_x = x1;
+        }
+        [segments addObject:@[@(previous_x), @(1e9), color]];
+        free(indices);
+        free(offsets);
+      }
       NSUInteger allocation = (NSUInteger)texture.width * texture.height;
       if (allocation > 8 * 1024 * 1024 - text_allocation) return 13;
       text_allocation += allocation;
@@ -738,25 +795,42 @@ static int present(GPWindow *w, const uint8_t *bytes, int32_t len) {
     if (right_i <= left_i || bottom_i <= top_i) continue;
     NSUInteger left = (NSUInteger)left_i, top = (NSUInteger)top_i;
     NSUInteger right = (NSUInteger)right_i, bottom = (NSUInteger)bottom_i;
-    Draw *draw = &draws[count++];
-    draw->clip = (MTLScissorRect){left,top,right-left,bottom-top};
-    draw->texture_index = texture_index;
-    NSDictionary *t = transform, *c = color;
+    NSDictionary *t = transform;
     double opacity = n(item, @"opacity");
-    double red = n(c, @"red"), green = n(c, @"green");
-    double blue = n(c, @"blue"), alpha = n(c, @"alpha");
-    if (opacity < 0 || opacity > 1 || red < 0 || red > 255 || green < 0 || green > 255 ||
-        blue < 0 || blue > 255 || alpha < 0 || alpha > 255) return 5;
+    if (opacity < 0 || opacity > 1) return 5;
+    if (!segments) segments = [NSMutableArray arrayWithObject:@[@(-1e9), @(1e9), color]];
     double xs[] = {CGRectGetMinX(bounds),CGRectGetMaxX(bounds),CGRectGetMinX(bounds),CGRectGetMinX(bounds),CGRectGetMaxX(bounds),CGRectGetMaxX(bounds)};
     double ys[] = {CGRectGetMinY(bounds),CGRectGetMinY(bounds),CGRectGetMaxY(bounds),CGRectGetMaxY(bounds),CGRectGetMinY(bounds),CGRectGetMaxY(bounds)};
     float us[] = {uv[0], uv[2], uv[0], uv[0], uv[2], uv[2]};
     float vs[] = {uv[1], uv[1], uv[3], uv[3], uv[1], uv[3]};
+    float pxs[6], pys[6];
     for (int i = 0; i < 6; i++) {
       double x = n(t,@"a")*xs[i] + n(t,@"c")*ys[i] + n(t,@"tx");
       double y = n(t,@"b")*xs[i] + n(t,@"d")*ys[i] + n(t,@"ty");
       double px = 2*x/viewport.size.width-1, py = 1-2*y/viewport.size.height;
       if (!isfinite(px) || !isfinite(py) || fabs(px)>1e20 || fabs(py)>1e20) return 5;
-      draw->v[i] = (Vertex){{(float)px,(float)py,0,1}, {(float)(red/255),(float)(green/255),(float)(blue/255),(float)(alpha/255*opacity)}, {us[i],vs[i]}, is_text ? 1u : 0u, 0};
+      pxs[i] = (float)px; pys[i] = (float)py;
+    }
+    double tx = n(t, @"tx");
+    for (NSArray *segment in segments) {
+      /* The slice's pixels: its x range moved by the item's translation, on
+       * the same sample lattice as the clip, inside the clip. */
+      long long seg_left = (long long)ceil(([segment[0] doubleValue] + tx) * s - 0.5);
+      long long seg_right = (long long)ceil(([segment[1] doubleValue] + tx) * s - 0.5);
+      if (seg_left < (long long)left) seg_left = (long long)left;
+      if (seg_right > (long long)right) seg_right = (long long)right;
+      if (seg_right <= seg_left) continue;
+      NSDictionary *c = segment[2];
+      double red = n(c, @"red"), green = n(c, @"green");
+      double blue = n(c, @"blue"), alpha = n(c, @"alpha");
+      if (red < 0 || red > 255 || green < 0 || green > 255 ||
+          blue < 0 || blue > 255 || alpha < 0 || alpha > 255) return 5;
+      if (count >= draw_capacity) return 13;
+      Draw *draw = &draws[count++];
+      draw->clip = (MTLScissorRect){(NSUInteger)seg_left,top,(NSUInteger)(seg_right-seg_left),bottom-top};
+      draw->texture_index = texture_index;
+      for (int i = 0; i < 6; i++)
+        draw->v[i] = (Vertex){{pxs[i],pys[i],0,1}, {(float)(red/255),(float)(green/255),(float)(blue/255),(float)(alpha/255*opacity)}, {us[i],vs[i]}, is_text ? 1u : 0u, 0};
     }
   }
   id<CAMetalDrawable> drawable = [w.surface nextDrawable];

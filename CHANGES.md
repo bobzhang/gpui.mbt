@@ -13,6 +13,15 @@
   in the named CoreText face through the new `gpui_macos_text_raster_v2`
   (`gpui_macos_text_raster_v1` keeps drawing the system sans face); other
   hosts still draw their default face.
+- Add optional color runs to scene text items (`TextColorRun` with UTF-16
+  `start`/`end` and a color; `color_runs?` on the same constructors and the
+  builder), serialized only when given and validated as sorted,
+  non-overlapping, non-empty runs inside the text, at most 1024
+  (`SnapshotError::InvalidColorRuns`). The macOS host rasterizes the line once
+  and draws one slice per run and per gap between runs, split at CoreText's
+  offsets for the run boundaries (`gpui_macos_text_offsets_v1`); text outside
+  runs keeps the item color. Runs apply to items whose transform is a
+  translation; other hosts, and other transforms, draw the item color.
 
 ### Fixed
 

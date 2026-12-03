@@ -301,7 +301,7 @@ pub fn SceneBuilder::clip(
 ///|
 /// Add one measured text item. `measured_width` and `line_height` normally come
 /// from a text-layout implementation; alignment is computed in logical points.
-/// `font_family` is as for `SceneItem::text`.
+/// `font_family` and `color_runs` are as for `SceneItem::text`.
 pub fn SceneBuilder::text(
   self : SceneBuilder,
   bounds : @primitives.Rect,
@@ -314,6 +314,7 @@ pub fn SceneBuilder::text(
   line_height : Double,
   clip_chain_id : Int32?,
   font_family? : String,
+  color_runs? : Array[TextColorRun],
 ) -> Result[UInt64, SceneBuilderError] {
   if !builder_finite(measured_width) ||
     !builder_finite(line_height) ||
@@ -363,6 +364,7 @@ pub fn SceneBuilder::text(
       1.0,
       clip_chain_id,
       font_family?,
+      color_runs?,
     ) {
     Ok(value) => value
     Err(error) => return Err(Snapshot(error))

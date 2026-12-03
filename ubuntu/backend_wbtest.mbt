@@ -246,6 +246,7 @@ test "renderer preserves v1 clip intersection and rejects resource tables" {
     opacity=1.0,
     clip_chain_id=None,
     font_family=None,
+    color_runs=None,
   )
   let text_scene = match
     @scene.SceneSnapshot::new(
@@ -405,6 +406,7 @@ test "mixed v2 serializer preserves order, UTF-8 spans and v1 rejection" {
       opacity=1.0,
       clip_chain_id=None,
       font_family=None,
+      color_runs=None,
     )
     let invalid_scene = match
       @scene.SceneSnapshot::new(viewport, 1.0, [], [], [lone]) {
@@ -553,6 +555,7 @@ test "Wayland E2E lifecycle, stale snapshots, completion, recovery and stress" {
             opacity=1.0,
             clip_chain_id=None,
             font_family=None,
+            color_runs=None,
           )
           let invalid_viewport = match
             @primitives.Rect::new(

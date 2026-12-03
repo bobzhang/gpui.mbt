@@ -497,6 +497,36 @@ void gpui_macos_text_raster_free(GpuiMacosTextMask *mask) {
   memset(mask, 0, sizeof(*mask));
 }
 
+
+/* The x offsets (logical pixels from the line's origin) of UTF-16 indices
+ * into `text` laid out as gpui_macos_text_raster_v2 lays it out, for drawing
+ * parts of a rasterized line in different colors. */
+int32_t gpui_macos_text_offsets_v1(const uint8_t *text, int32_t text_length,
+                                   const uint8_t *family, int32_t family_length,
+                                   double font_size_px, const int32_t *indices,
+                                   int32_t count, double *offsets_out) {
+  if (!offsets_out || (!indices && count > 0) || count < 0 || count > 4096)
+    return GPUI_TEXT_INVALID_RESULT;
+  if (!family || family_length <= 0 || family_length > 256)
+    return GPUI_TEXT_INVALID_RESULT;
+  TextLayout layout = {0};
+  int status = create_layout(text, text_length, family, family_length,
+                             font_size_px, &layout);
+  if (status)
+    return status;
+  CFIndex length = CFStringGetLength(layout.string);
+  for (int32_t i = 0; i < count; i++) {
+    if (indices[i] < 0 || indices[i] > length) {
+      release_layout(&layout);
+      return GPUI_TEXT_INVALID_RESULT;
+    }
+    offsets_out[i] =
+        CTLineGetOffsetForStringIndex(layout.line, (CFIndex)indices[i], NULL);
+  }
+  release_layout(&layout);
+  return GPUI_TEXT_OK;
+}
+
 #else
 
 enum { GPUI_TEXT_UNSUPPORTED_PLATFORM = 9 };
@@ -547,6 +577,21 @@ int32_t gpui_macos_text_raster_v2(const uint8_t *text, int32_t text_length,
   (void)scale;
   if (output)
     memset(output, 0, sizeof(*output));
+  return GPUI_TEXT_UNSUPPORTED_PLATFORM;
+}
+
+int32_t gpui_macos_text_offsets_v1(const uint8_t *text, int32_t text_length,
+                                   const uint8_t *family, int32_t family_length,
+                                   double font_size_px, const int32_t *indices,
+                                   int32_t count, double *offsets_out) {
+  (void)text;
+  (void)text_length;
+  (void)family;
+  (void)family_length;
+  (void)font_size_px;
+  (void)indices;
+  (void)count;
+  (void)offsets_out;
   return GPUI_TEXT_UNSUPPORTED_PLATFORM;
 }
 

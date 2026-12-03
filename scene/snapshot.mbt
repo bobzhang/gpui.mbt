@@ -11,6 +11,7 @@ pub enum SnapshotError {
   InvalidFontSize
   TextTooLong
   InvalidFontFamily
+  InvalidColorRuns
   NonFiniteTransform
   UnknownClipChain
   DuplicateClipChain
@@ -134,6 +135,16 @@ pub fn ClipChain::rects(self : ClipChain) -> Array[@primitives.Rect] {
 }
 
 ///|
+/// A run of a text item's characters drawn in its own color: UTF-16 offsets
+/// `[start, end)` into the item's text.
+#derive(Eq)
+pub(all) struct TextColorRun {
+  start : Int32
+  end : Int32
+  color : @primitives.Color
+}
+
+///|
 /// Flat ordered scene item. Bounded plain text uses a host system sans font;
 /// it does not promise portable shaping, wrapping, caret layout, or bidi layout.
 /// New paint variants extend this enum while preserving the v1 envelope.
@@ -174,6 +185,7 @@ pub(all) enum SceneItem {
     opacity~ : Double,
     clip_chain_id~ : Int32?,
     font_family~ : String?,
+    color_runs~ : Array[TextColorRun]?,
   )
   TextRunItem(
     id~ : UInt64,
@@ -186,6 +198,7 @@ pub(all) enum SceneItem {
     opacity~ : Double,
     clip_chain_id~ : Int32?,
     font_family~ : String?,
+    color_runs~ : Array[TextColorRun]?,
   )
 }
 
@@ -214,6 +227,9 @@ pub fn SceneItem::quad(
 /// `font_family` names the face (at most 256 UTF-8 bytes, no control
 /// characters); without it, the renderer's system sans face. Renderers that
 /// cannot load a named face draw their default one (see the status page).
+/// `color_runs` color parts of the text (sorted, non-overlapping, inside the
+/// text, at most 1024); the rest is drawn in `color`. Renderers without run
+/// support draw it all in `color`.
 pub fn SceneItem::text(
   id : UInt64,
   bounds : @primitives.Rect,
@@ -224,8 +240,9 @@ pub fn SceneItem::text(
   opacity : Double,
   clip_chain_id : Int32?,
   font_family? : String,
+  color_runs? : Array[TextColorRun],
 ) -> Result[SceneItem, SnapshotError] {
-  match snapshot_validate_text(text, font_size, font_family) {
+  match snapshot_validate_text(text, font_size, font_family, color_runs) {
     Err(error) => Err(error)
     Ok(_) =>
       if !snapshot_finite(opacity) || opacity < 0.0 || opacity > 1.0 {
@@ -244,6 +261,7 @@ pub fn SceneItem::text(
             opacity~,
             clip_chain_id~,
             font_family~,
+            color_runs~,
           ),
         )
       }
@@ -267,8 +285,9 @@ pub fn SceneItem::text_run(
   opacity : Double,
   clip_chain_id : Int32?,
   font_family? : String,
+  color_runs? : Array[TextColorRun],
 ) -> Result[SceneItem, SnapshotError] {
-  match snapshot_validate_text(text, font_size, font_family) {
+  match snapshot_validate_text(text, font_size, font_family, color_runs) {
     Err(error) => Err(error)
     Ok(_) =>
       if !snapshot_finite(opacity) || opacity < 0.0 || opacity > 1.0 {
@@ -288,6 +307,7 @@ pub fn SceneItem::text_run(
             opacity~,
             clip_chain_id~,
             font_family~,
+            color_runs~,
           ),
         )
       }
@@ -369,9 +389,9 @@ fn snapshot_validate_items(
   let mut item_index = 0
   while item_index < items.length() && failure is None {
     match items[item_index] {
-      TextItem(text~, font_size~, font_family~, ..)
-      | TextRunItem(text~, font_size~, font_family~, ..) =>
-        match snapshot_validate_text(text, font_size, font_family) {
+      TextItem(text~, font_size~, font_family~, color_runs~, ..)
+      | TextRunItem(text~, font_size~, font_family~, color_runs~, ..) =>
+        match snapshot_validate_text(text, font_size, font_family, color_runs) {
           Err(error) => return Err(error)
           Ok(_) => ()
         }
@@ -420,6 +440,7 @@ fn snapshot_validate_text(
   text : String,
   font_size : Double,
   font_family : String?,
+  color_runs : Array[TextColorRun]?,
 ) -> Result[Unit, SnapshotError] {
   if !snapshot_finite(font_size) || font_size <= 0.0 || font_size > 1024.0 {
     Err(InvalidFontSize)
@@ -427,9 +448,32 @@ fn snapshot_validate_text(
     Err(TextTooLong)
   } else if font_family is Some(family) && !snapshot_valid_font_family(family) {
     Err(InvalidFontFamily)
+  } else if color_runs is Some(runs) &&
+    !snapshot_valid_color_runs(runs, text.length()) {
+    Err(InvalidColorRuns)
   } else {
     Ok(())
   }
+}
+
+///|
+/// Runs within `[0, length]`, each non-empty, sorted and not overlapping, at
+/// most 1024.
+fn snapshot_valid_color_runs(
+  runs : Array[TextColorRun],
+  length : Int32,
+) -> Bool {
+  if runs.length() > 1024 {
+    return false
+  }
+  let mut previous_end = 0
+  for run in runs {
+    if run.start < previous_end || run.start >= run.end || run.end > length {
+      return false
+    }
+    previous_end = run.end
+  }
+  true
 }
 
 ///|
@@ -790,12 +834,13 @@ fn snapshot_item_json(item : SceneItem) -> String {
       opacity~,
       clip_chain_id~,
       font_family~,
+      color_runs~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"
         Some(value) => "\{value}"
       }
-      "{\"kind\":\"text\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\{snapshot_font_family_json(font_family)}\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
+      "{\"kind\":\"text\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\{snapshot_font_family_json(font_family)}\{snapshot_color_runs_json(color_runs)}\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
     }
     TextRunItem(
       id~,
@@ -808,12 +853,13 @@ fn snapshot_item_json(item : SceneItem) -> String {
       opacity~,
       clip_chain_id~,
       font_family~,
+      color_runs~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"
         Some(value) => "\{value}"
       }
-      "{\"kind\":\"text_run\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text_origin\":{\"x\":\{snapshot_double(text_origin.x())},\"y\":\{snapshot_double(text_origin.y())}},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\{snapshot_font_family_json(font_family)}\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
+      "{\"kind\":\"text_run\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text_origin\":{\"x\":\{snapshot_double(text_origin.x())},\"y\":\{snapshot_double(text_origin.y())}},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\{snapshot_font_family_json(font_family)}\{snapshot_color_runs_json(color_runs)}\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
     }
   }
 }
@@ -825,6 +871,20 @@ fn snapshot_font_family_json(font_family : String?) -> String {
   match font_family {
     None => ""
     Some(family) => "\"font_family\":\{snapshot_text_json(family)},"
+  }
+}
+
+///|
+/// The `"color_runs":[…],` member of a text item, or nothing without runs.
+fn snapshot_color_runs_json(color_runs : Array[TextColorRun]?) -> String {
+  match color_runs {
+    None => ""
+    Some(runs) => {
+      let parts = runs.map(run => {
+        "{\"start\":\{run.start},\"end\":\{run.end},\"color\":\{snapshot_color_json(run.color)}}"
+      })
+      "\"color_runs\":[\{parts.join(",")}],"
+    }
   }
 }
 

@@ -254,7 +254,7 @@ pub fn SceneBuilder::push_items(Self, Array[SceneItem]) -> Result[Unit, SceneBui
 pub fn SceneBuilder::quad(Self, @primitives.Rect, @primitives.Color) -> Result[UInt64, SceneBuilderError]
 pub fn SceneBuilder::reserve_ids(Self, Int32) -> Result[UInt64, SceneBuilderError]
 pub fn SceneBuilder::snapshot(Self) -> Result[SceneSnapshot, SceneBuilderError]
-pub fn SceneBuilder::text(Self, @primitives.Rect, String, Double, @primitives.Color, TextAlign, TextVerticalAlign, Double, Double, Int32?, font_family? : String) -> Result[UInt64, SceneBuilderError]
+pub fn SceneBuilder::text(Self, @primitives.Rect, String, Double, @primitives.Color, TextAlign, TextVerticalAlign, Double, Double, Int32?, font_family? : String, color_runs? : Array[TextColorRun]) -> Result[UInt64, SceneBuilderError]
 
 #derive(Eq)
 pub(all) enum SceneBuilderError {
@@ -287,16 +287,16 @@ pub(all) enum SceneItem {
   ImageItem(id~ : UInt64, resource_id~ : UInt64, frame_index~ : Int32, bounds~ : @primitives.Rect, image_bounds~ : @primitives.Rect, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
   PaintItem(id~ : UInt64, shape~ : PaintShape, fill~ : PaintFill, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
   QuadItem(id~ : UInt64, bounds~ : @primitives.Rect, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?)
-  TextItem(id~ : UInt64, bounds~ : @primitives.Rect, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?, font_family~ : String?)
-  TextRunItem(id~ : UInt64, bounds~ : @primitives.Rect, text_origin~ : @primitives.Point, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?, font_family~ : String?)
+  TextItem(id~ : UInt64, bounds~ : @primitives.Rect, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?, font_family~ : String?, color_runs~ : Array[TextColorRun]?)
+  TextRunItem(id~ : UInt64, bounds~ : @primitives.Rect, text_origin~ : @primitives.Point, text~ : String, font_size~ : Double, color~ : @primitives.Color, transform~ : AffineTransform, opacity~ : Double, clip_chain_id~ : Int32?, font_family~ : String?, color_runs~ : Array[TextColorRun]?)
 }
 pub fn SceneItem::clip_chain_id(Self) -> Int32?
 pub fn SceneItem::id(Self) -> UInt64
 pub fn SceneItem::image(UInt64, UInt64, Int32, @primitives.Rect, @primitives.Rect, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
 pub fn SceneItem::paint(UInt64, PaintShape, PaintFill, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
 pub fn SceneItem::quad(UInt64, @primitives.Rect, @primitives.Color, AffineTransform, Double, Int32?) -> Result[Self, SnapshotError]
-pub fn SceneItem::text(UInt64, @primitives.Rect, String, Double, @primitives.Color, AffineTransform, Double, Int32?, font_family? : String) -> Result[Self, SnapshotError]
-pub fn SceneItem::text_run(UInt64, @primitives.Rect, @primitives.Point, String, Double, @primitives.Color, AffineTransform, Double, Int32?, font_family? : String) -> Result[Self, SnapshotError]
+pub fn SceneItem::text(UInt64, @primitives.Rect, String, Double, @primitives.Color, AffineTransform, Double, Int32?, font_family? : String, color_runs? : Array[TextColorRun]) -> Result[Self, SnapshotError]
+pub fn SceneItem::text_run(UInt64, @primitives.Rect, @primitives.Point, String, Double, @primitives.Color, AffineTransform, Double, Int32?, font_family? : String, color_runs? : Array[TextColorRun]) -> Result[Self, SnapshotError]
 
 #derive(Eq)
 pub struct SceneResource {
@@ -356,6 +356,7 @@ pub enum SnapshotError {
   InvalidFontSize
   TextTooLong
   InvalidFontFamily
+  InvalidColorRuns
   NonFiniteTransform
   UnknownClipChain
   DuplicateClipChain
@@ -374,6 +375,13 @@ pub(all) enum TextAlign {
 }
 pub fn TextAlign::equal(Self, Self) -> Bool
 pub fn TextAlign::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) struct TextColorRun {
+  start : Int32
+  end : Int32
+  color : @primitives.Color
+}
 
 #derive(Eq)
 pub(all) enum TextVerticalAlign {

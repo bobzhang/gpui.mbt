@@ -104,6 +104,7 @@ test "bounded text font and UTF-16 limits are checked by constructors and snapsh
       opacity=1.0,
       clip_chain_id=None,
       font_family=None,
+      color_runs=None,
     )
     assert_true(
       @scene.SceneSnapshot::new(viewport, 1.0, [], [], [bypassed])
@@ -151,6 +152,7 @@ test "bounded text font and UTF-16 limits are checked by constructors and snapsh
     opacity=1.0,
     clip_chain_id=None,
     font_family=None,
+    color_runs=None,
   )
   assert_true(
     @scene.SceneSnapshot::new(viewport, 1.0, [], [], [bypassed])
@@ -191,6 +193,7 @@ test "text snapshots validate opacity and clip references after public enum cons
       opacity~,
       clip_chain_id=None,
       font_family=None,
+      color_runs=None,
     )
     assert_true(
       @scene.SceneSnapshot::new(viewport, 1.0, [], [], [bypassed])
@@ -207,6 +210,7 @@ test "text snapshots validate opacity and clip references after public enum cons
     opacity=0.25,
     clip_chain_id=Some(7),
     font_family=None,
+    color_runs=None,
   )
   assert_true(clipped.clip_chain_id() == Some(7))
   assert_true(

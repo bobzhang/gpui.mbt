@@ -125,6 +125,7 @@ test "text run constructor and snapshot revalidate text paint fields" {
       opacity=1.0,
       clip_chain_id=None,
       font_family=None,
+      color_runs=None,
     )
     assert_true(
       @scene.SceneSnapshot::new(viewport, 1.0, [], [], [raw])
@@ -158,6 +159,7 @@ test "text run constructor and snapshot revalidate text paint fields" {
       opacity~,
       clip_chain_id=None,
       font_family=None,
+      color_runs=None,
     )
     assert_true(
       @scene.SceneSnapshot::new(viewport, 1.0, [], [], [raw])
@@ -185,6 +187,7 @@ test "text run constructor and snapshot revalidate text paint fields" {
     opacity=1.0,
     clip_chain_id=Some(7),
     font_family=None,
+    color_runs=None,
   )
   assert_true(
     @scene.SceneSnapshot::new(viewport, 1.0, [], [], [unknown_clip])

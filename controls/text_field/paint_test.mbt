@@ -123,6 +123,7 @@ test "field scene order preserves style, copied text and clip geometry" {
       opacity=1.0,
       clip_chain_id=Some(77),
       font_family=None,
+      color_runs=None,
     ) => {
       assert_true(bounds == field_test_rect(0.0, 0.0, 24.0, 20.0))
       assert_true(text_origin == @primitives.Point::new(0.0, 0.0).unwrap())
@@ -170,6 +171,7 @@ test "negative ink bearings are inset into a separate run clip and viewport" {
       transform~,
       clip_chain_id=Some(81),
       font_family=None,
+      color_runs=None,
       ..
     ) => {
       assert_true(bounds == field_test_rect(0.0, 0.0, 28.0, 25.0))
@@ -202,6 +204,7 @@ test "local text bounds translate with horizontal scroll and keep the end caret 
       transform~,
       clip_chain_id=Some(78),
       font_family=None,
+      color_runs=None,
       ..
     ) => {
       assert_true(bounds == field_test_rect(0.0, 0.0, 32.0, 20.0))
@@ -258,6 +261,7 @@ test "empty text paints a bounded valid v1 scene and outputs are detached" {
       font_size=16.0,
       clip_chain_id=Some(80),
       font_family=None,
+      color_runs=None,
       ..
     ) => {
       assert_true(bounds == field_test_rect(0.0, 0.0, 1.0, 20.0))

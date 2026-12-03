@@ -345,6 +345,7 @@ test "Win32 frame serializer preserves quad transform opacity and clip" {
     opacity=1.0,
     clip_chain_id=None,
     font_family=None,
+    color_runs=None,
   )
   let text_scene = match
     @scene.SceneSnapshot::new(
