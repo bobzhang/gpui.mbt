@@ -28,7 +28,7 @@ struct TabStopTree {
   tree : @element.ElementTree
   labels : Map[UInt64, String]
   label_ids : Map[String, UInt64]
-  stops : Int
+  stops : Int32
 }
 
 ///|
@@ -81,14 +81,11 @@ fn TabStopTree::build(ops : Array[String]) -> TabStopTree {
       next_id = next_id + 1
     }
   }
-  { tree: @element.ElementTree::new(nodes).unwrap(), labels, label_ids, stops }
+  { tree: @element.ElementTree::new(nodes).unwrap(), labels, label_ids, stops, }
 }
 
 ///|
-fn TabStopTree::step(
-  self : TabStopTree,
-  tree : @element.ElementTree,
-) -> String {
+fn TabStopTree::step(self : TabStopTree, tree : @element.ElementTree) -> String {
   match self.labels.get(tree.focused().unwrap()) {
     Some(label) => label
     None => abort("focused node has no label")
