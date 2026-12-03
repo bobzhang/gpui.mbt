@@ -9,6 +9,7 @@ package "f4ah6o/gpui/keymap"
 pub(all) struct BindingMatch {
   action : String
   depth : Int32
+  index : Int32
 }
 
 pub(all) struct ContextEntry {
@@ -20,10 +21,16 @@ pub(all) struct KeyBinding {
   keystrokes : Array[Keystroke]
   action : String
   predicate : KeyBindingContextPredicate?
+  meta : Int32?
 }
 pub fn KeyBinding::depth(Self, Array[KeyContext]) -> Int32?
 pub fn KeyBinding::is_no_action(Self) -> Bool
+pub fn KeyBinding::is_unbind(Self) -> Bool
+pub fn KeyBinding::keystrokes_text(Self) -> String
+pub fn KeyBinding::meta_of(Self) -> Int32
 pub fn KeyBinding::new(String, String, String?) -> Result[Self, KeymapContextError]
+pub fn KeyBinding::unbind_target(Self) -> String
+pub fn KeyBinding::with_meta(Self, Int32) -> Self
 
 #derive(Eq)
 pub(all) enum KeyBindingContextPredicate {
@@ -58,8 +65,10 @@ pub(all) struct Keymap {
   bindings : Array[KeyBinding]
 }
 pub fn Keymap::add_bindings(Self, Array[KeyBinding]) -> Unit
+pub fn Keymap::bindings_for_action(Self, String) -> Array[KeyBinding]
 pub fn Keymap::bindings_for_input(Self, Array[Keystroke], Array[KeyContext]) -> (Array[BindingMatch], Bool)
 pub fn Keymap::new() -> Self
+pub fn Keymap::possible_next_bindings_for_input(Self, Array[Keystroke], Array[KeyContext]) -> Array[KeyBinding]
 
 #derive(Eq)
 pub(all) enum KeymapContextError {
@@ -75,9 +84,11 @@ pub fn KeymapContextError::message(Self) -> String
 pub(all) struct Keystroke {
   modifiers : KeystrokeModifiers
   key : String
+  alternate : String?
 }
 pub fn Keystroke::parse(String) -> Result[Self, KeymapContextError]
 pub fn Keystroke::parse_sequence(String) -> Result[Array[Self], KeymapContextError]
+pub fn Keystroke::unparse(Self) -> String
 
 #derive(Eq)
 pub(all) struct KeystrokeModifiers {

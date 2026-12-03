@@ -36,6 +36,9 @@ type KeymapCase
 type PixelsCase
 
 #derive(@json.FromJson)
+type PlatformCase
+
+#derive(@json.FromJson)
 type PointCase
 
 #derive(@json.FromJson)

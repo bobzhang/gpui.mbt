@@ -8,6 +8,9 @@ import {
 }
 
 // Values
+pub let max_buttons_per_side : Int32
+
+pub fn refresh_interval_from_hz(Double) -> Int64?
 
 // Errors
 
@@ -87,6 +90,27 @@ pub(all) enum EventKind {
   FrameCompleted
   Wake
   ExitRequested
+}
+
+#derive(Eq)
+pub(all) enum WindowButton {
+  Minimize
+  Maximize
+  Close
+}
+pub fn WindowButton::id(Self) -> String
+
+pub(all) struct WindowButtonLayout {
+  left : Array[WindowButton?]
+  right : Array[WindowButton?]
+}
+pub fn WindowButtonLayout::format(Self) -> String
+pub fn WindowButtonLayout::linux_default() -> Self
+pub fn WindowButtonLayout::parse(String) -> Result[Self, WindowButtonLayoutError]
+
+#derive(Eq)
+pub(all) enum WindowButtonLayoutError {
+  NoValidButtons
 }
 
 #derive(Eq)
