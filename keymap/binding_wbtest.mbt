@@ -207,3 +207,140 @@ test "bindings_for_action keeps narrower and removes broader unbind targets" {
   ])
   assert_eq(broader.bindings_for_action("ActionAlpha").length(), 0)
 }
+
+///|
+fn describe(bindings : Array[KeyBinding]) -> Array[String] {
+  bindings.map(fn(binding) { binding.keystrokes_text() + " " + binding.action })
+}
+
+///|
+test "pending matches follow exact binding precedence" {
+  let contexts = [
+    context_("Workspace"),
+    context_("Pane"),
+    context_("Editor vim_mode=normal"),
+  ]
+  let first = Keymap::new()
+  first.add_bindings([
+    binding_("ctrl-x", "ActionBeta", Some("vim_mode == normal")),
+    binding_("ctrl-x 0", "ActionAlpha", Some("Workspace")),
+  ])
+  let (matches, pending) = first.bindings_for_input(strokes("ctrl-x"), contexts)
+  assert_eq(matches.map(fn(m) { m.action }), ["ActionBeta"])
+  assert_true(pending)
+  let second = Keymap::new()
+  second.add_bindings([
+    binding_("ctrl-x", "ActionBeta", Some("vim_mode == normal")),
+    binding_("ctrl-x 0", "NoAction", Some("Workspace")),
+  ])
+  let (matches, pending) = second.bindings_for_input(
+    strokes("ctrl-x"),
+    contexts,
+  )
+  assert_eq(matches.map(fn(m) { m.action }), ["ActionBeta"])
+  assert_false(pending)
+  let third = Keymap::new()
+  third.add_bindings([
+    binding_("ctrl-x 0", "ActionAlpha", Some("Workspace")),
+    binding_("ctrl-x", "ActionBeta", Some("vim_mode == normal")),
+  ])
+  let (matches, pending) = third.bindings_for_input(strokes("ctrl-x"), contexts)
+  assert_eq(matches.map(fn(m) { m.action }), ["ActionBeta"])
+  assert_false(pending)
+}
+
+///|
+test "possible next bindings exclude disabled and unbound candidates" {
+  let disabled = Keymap::new()
+  disabled.add_bindings([
+    binding_("ctrl-k a", "ActionAlpha", Some("Editor")),
+    binding_("ctrl-k b", "ActionBeta", Some("Editor")),
+    binding_("ctrl-k a", "NoAction", Some("Editor")),
+  ])
+  assert_eq(
+    describe(
+      disabled.possible_next_bindings_for_input(strokes("ctrl-k"), [
+        context_("Editor"),
+      ]),
+    ),
+    ["ctrl-k b ActionBeta"],
+  )
+  let unbound = Keymap::new()
+  unbound.add_bindings([
+    binding_("ctrl-k a", "ActionAlpha", Some("Editor")),
+    binding_("ctrl-k b", "ActionBeta", Some("Editor")),
+    binding_("ctrl-k a", "Unbind(ActionAlpha)", Some("Editor")),
+  ])
+  assert_eq(
+    describe(
+      unbound.possible_next_bindings_for_input(strokes("ctrl-k"), [
+        context_("Editor"),
+      ]),
+    ),
+    ["ctrl-k b ActionBeta"],
+  )
+}
+
+///|
+test "possible next bindings respect sources and contexts" {
+  let sources = Keymap::new()
+  sources.add_bindings([
+    binding_("ctrl-k a", "ActionAlpha", Some("Editor")).with_meta(3),
+    binding_("ctrl-k a", "NoAction", Some("Editor")).with_meta(2),
+    binding_("ctrl-k a", "ActionBeta", Some("Editor")).with_meta(0),
+  ])
+  assert_eq(
+    describe(
+      sources.possible_next_bindings_for_input(strokes("ctrl-k"), [
+        context_("Editor"),
+      ]),
+    ),
+    ["ctrl-k a ActionBeta"],
+  )
+  let contexts = Keymap::new()
+  contexts.add_bindings([
+    binding_("ctrl-k a", "ActionAlpha", Some("Workspace")),
+    binding_("ctrl-k a", "ActionBeta", Some("Editor")),
+    binding_("ctrl-k b", "ActionGamma", Some("Editor")),
+    binding_("ctrl-k a", "Unbind(ActionBeta)", Some("Editor")),
+    binding_("ctrl-k b", "NoAction", Some("Terminal")),
+  ])
+  assert_eq(
+    describe(
+      contexts.possible_next_bindings_for_input(strokes("ctrl-k"), [
+        context_("Workspace"),
+        context_("Editor"),
+      ]),
+    ),
+    ["ctrl-k b ActionGamma", "ctrl-k a ActionAlpha"],
+  )
+  let deeper = Keymap::new()
+  deeper.add_bindings([
+    binding_("space w w", "ActionAlpha", Some("Workspace")),
+    binding_("space w x", "ActionBeta", Some("Workspace")),
+    binding_("space w w", "NoAction", Some("AgentPanel")),
+  ])
+  let stack = [context_("Workspace"), context_("AgentPanel")]
+  assert_eq(
+    describe(deeper.possible_next_bindings_for_input(strokes("space"), stack)),
+    ["space w x ActionBeta"],
+  )
+  assert_eq(
+    describe(deeper.possible_next_bindings_for_input(strokes("space w"), stack)),
+    ["space w x ActionBeta"],
+  )
+}
+
+///|
+test "typed keystrokes match both physical and produced keys" {
+  let keymap = Keymap::new()
+  keymap.add_bindings([
+    binding_("ß a", "ActionAlpha", None),
+    binding_("alt-s a", "NoAction", None),
+  ])
+  let typed = strokes("alt-s->ß")
+  assert_eq(keymap.possible_next_bindings_for_input(typed, []).length(), 0)
+  let typed_then_a = [strokes("alt-s->ß")[0], strokes("a")[0]]
+  let (dispatched, _) = keymap.bindings_for_input(typed_then_a, [])
+  assert_eq(dispatched.length(), 0)
+}

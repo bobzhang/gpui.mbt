@@ -60,7 +60,12 @@ def valid(family, value):
                  and type(item['pending']) is bool)
                 or (item.keys() == {'keystrokes'}
                     and isinstance(item['keystrokes'], list)
-                    and all(isinstance(keys, str) for keys in item['keystrokes'])))
+                    and all(isinstance(keys, str) for keys in item['keystrokes']))
+                or (item.keys() == {'bindings'}
+                    and isinstance(item['bindings'], list)
+                    and all(isinstance(pair, list) and len(pair) == 2
+                            and all(isinstance(part, str) for part in pair)
+                            for pair in item['bindings'])))
             for item in value))
     if family == 'color-hex':
         return (isinstance(value, dict) and value.keys() == {'rgba'}

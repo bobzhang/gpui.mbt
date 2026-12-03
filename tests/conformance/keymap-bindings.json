@@ -15,10 +15,19 @@
     "test:crates/gpui/src/keymap.rs::test_bindings_for_action",
     "test:crates/gpui/src/keymap.rs::test_targeted_unbind_ignores_target_context",
     "test:crates/gpui/src/keymap.rs::test_bindings_for_action_keeps_binding_for_narrower_targeted_unbind",
-    "test:crates/gpui/src/keymap.rs::test_bindings_for_action_removes_binding_for_broader_targeted_unbind"
+    "test:crates/gpui/src/keymap.rs::test_bindings_for_action_removes_binding_for_broader_targeted_unbind",
+    "test:crates/gpui/src/keymap.rs::test_pending_match_enabled",
+    "test:crates/gpui/src/keymap.rs::test_pending_match_enabled_extended",
+    "test:crates/gpui/src/keymap.rs::test_overriding_prefix",
+    "test:crates/gpui/src/keymap.rs::test_possible_next_bindings_exclude_null_bindings",
+    "test:crates/gpui/src/keymap.rs::test_possible_next_bindings_exclude_unbound_bindings",
+    "test:crates/gpui/src/keymap.rs::test_possible_next_bindings_keep_user_binding_over_base_keymap_null",
+    "test:crates/gpui/src/keymap.rs::test_possible_next_bindings_apply_disabling_by_context",
+    "test:crates/gpui/src/keymap.rs::test_possible_next_bindings_exclude_longer_chord_disabled_in_deeper_context",
+    "test:crates/gpui/src/keymap.rs::test_possible_next_bindings_exclude_disabled_bindings_with_typed_input"
   ],
-  "cases_sha256": "2cccad7d2fd29d9b77ceb9e41ec84eb01377e40ac93c56fbb3c79ab702c00de7",
-  "reference_sha256": "b7f66801579889e751c89f0415a9773b15e70635f87f6249183b75b2801293c0",
+  "cases_sha256": "092c4b2c60409962fcd067b64404bcbefa966d1595091a2b6553cecba7ae6744",
+  "reference_sha256": "e3a48f7d782086b8db6de52498ea17a31a18cd0bc1ea0eeffb0525705a6998bf",
   "oracle": {
     "kind": "gpui-crate",
     "zed_revision": "990565e563c9973425dac6dd72606b0d2dd9e21f",
@@ -30,7 +39,7 @@
       "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
       "host": "aarch64-apple-darwin"
     },
-    "upstream_tests": "cargo test -p gpui --lib --locked -- keymap::tests::test_keymap; cargo test -p gpui --lib --locked -- keymap::tests::test_depth_precedence; cargo test -p gpui --lib --locked -- keymap::tests::test_keymap_disabled; cargo test -p gpui --lib --locked -- keymap::tests::test_multiple_keystroke_binding_disabled; cargo test -p gpui --lib --locked -- keymap::tests::test_override_multikey; cargo test -p gpui --lib --locked -- keymap::tests::test_simple_disable; cargo test -p gpui --lib --locked -- keymap::tests::test_fail_to_disable; cargo test -p gpui --lib --locked -- keymap::tests::test_disable_deeper; cargo test -p gpui --lib --locked -- keymap::tests::test_context_precedence_with_same_source; cargo test -p gpui --lib --locked -- keymap::tests::test_source_precedence_sorting; cargo test -p gpui --lib --locked -- keymap::tests::test_disable_weaker_sources_only; cargo test -p gpui --lib --locked -- keymap::tests::test_bindings_for_action; cargo test -p gpui --lib --locked -- keymap::tests::test_targeted_unbind_ignores_target_context; cargo test -p gpui --lib --locked -- keymap::tests::test_bindings_for_action_keeps_binding_for_narrower_targeted_unbind; cargo test -p gpui --lib --locked -- keymap::tests::test_bindings_for_action_removes_binding_for_broader_targeted_unbind",
+    "upstream_tests": "cargo test -p gpui --lib --locked -- keymap::tests::test_keymap; cargo test -p gpui --lib --locked -- keymap::tests::test_depth_precedence; cargo test -p gpui --lib --locked -- keymap::tests::test_keymap_disabled; cargo test -p gpui --lib --locked -- keymap::tests::test_multiple_keystroke_binding_disabled; cargo test -p gpui --lib --locked -- keymap::tests::test_override_multikey; cargo test -p gpui --lib --locked -- keymap::tests::test_simple_disable; cargo test -p gpui --lib --locked -- keymap::tests::test_fail_to_disable; cargo test -p gpui --lib --locked -- keymap::tests::test_disable_deeper; cargo test -p gpui --lib --locked -- keymap::tests::test_context_precedence_with_same_source; cargo test -p gpui --lib --locked -- keymap::tests::test_source_precedence_sorting; cargo test -p gpui --lib --locked -- keymap::tests::test_disable_weaker_sources_only; cargo test -p gpui --lib --locked -- keymap::tests::test_bindings_for_action; cargo test -p gpui --lib --locked -- keymap::tests::test_targeted_unbind_ignores_target_context; cargo test -p gpui --lib --locked -- keymap::tests::test_bindings_for_action_keeps_binding_for_narrower_targeted_unbind; cargo test -p gpui --lib --locked -- keymap::tests::test_bindings_for_action_removes_binding_for_broader_targeted_unbind; cargo test -p gpui --lib --locked -- keymap::tests::test_pending_match_enabled; cargo test -p gpui --lib --locked -- keymap::tests::test_pending_match_enabled_extended; cargo test -p gpui --lib --locked -- keymap::tests::test_overriding_prefix; cargo test -p gpui --lib --locked -- keymap::tests::test_possible_next_bindings_exclude_null_bindings; cargo test -p gpui --lib --locked -- keymap::tests::test_possible_next_bindings_exclude_unbound_bindings; cargo test -p gpui --lib --locked -- keymap::tests::test_possible_next_bindings_keep_user_binding_over_base_keymap_null; cargo test -p gpui --lib --locked -- keymap::tests::test_possible_next_bindings_apply_disabling_by_context; cargo test -p gpui --lib --locked -- keymap::tests::test_possible_next_bindings_exclude_longer_chord_disabled_in_deeper_context; cargo test -p gpui --lib --locked -- keymap::tests::test_possible_next_bindings_exclude_disabled_bindings_with_typed_input",
     "upstream_tests_passed": true,
     "upstream_tests_ran": [
       "keymap::tests::test_bindings_for_action",
@@ -45,12 +54,21 @@
       "keymap::tests::test_keymap_disabled",
       "keymap::tests::test_multiple_keystroke_binding_disabled",
       "keymap::tests::test_override_multikey",
+      "keymap::tests::test_overriding_prefix",
+      "keymap::tests::test_pending_match_enabled",
+      "keymap::tests::test_pending_match_enabled_extended",
+      "keymap::tests::test_possible_next_bindings_apply_disabling_by_context",
+      "keymap::tests::test_possible_next_bindings_exclude_disabled_bindings_with_typed_input",
+      "keymap::tests::test_possible_next_bindings_exclude_longer_chord_disabled_in_deeper_context",
+      "keymap::tests::test_possible_next_bindings_exclude_null_bindings",
+      "keymap::tests::test_possible_next_bindings_exclude_unbound_bindings",
+      "keymap::tests::test_possible_next_bindings_keep_user_binding_over_base_keymap_null",
       "keymap::tests::test_simple_disable",
       "keymap::tests::test_source_precedence_sorting",
       "keymap::tests::test_targeted_unbind_ignores_target_context"
     ],
-    "upstream_tests_sha256": "40bf7b540f72f79f3f807e7d53214f15ce75609f8361de6a3ca42345756e1145",
-    "provenance_sha256": "f41ede2758b37cac4cf2414c962da34a994f76e137d0cded5a40b0708efed93d",
+    "upstream_tests_sha256": "b9be62476498da57a6c7af6e6baafd952dfd4171703853b024de512beebbbe74",
+    "provenance_sha256": "cc63283a9acfaf4ede2f54d87f7d1633e6942caed14e4fa8892961f05a63f681",
     "oracle_lock_sha256": "f074fb28a6b55ada6135baaf699b53bf215810e09a8279d0c1270390f52f5073",
     "zed_lock_sha256": "3471e6336cd1baa1753be8a7d611a672db27adbbb48b67063b570315714830eb"
   }

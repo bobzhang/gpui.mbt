@@ -4,6 +4,7 @@
 pub(all) struct Keystroke {
   modifiers : KeystrokeModifiers
   key : String
+  alternate : String?
 }
 
 ///|
@@ -78,6 +79,18 @@ pub fn Keystroke::parse_sequence(
 pub fn Keystroke::parse(
   source : String,
 ) -> Result[Keystroke, KeymapContextError] {
+  let arrow = source.split("->").to_array()
+  if arrow.length() == 2 {
+    let physical = match Keystroke::parse(arrow[0].to_owned()) {
+      Ok(keystroke) => keystroke
+      Err(error) => return Err(error)
+    }
+    return Ok({
+      modifiers: physical.modifiers,
+      key: physical.key,
+      alternate: Some(arrow[1].to_owned()),
+    })
+  }
   let parts = source.split("-").to_array()
   if parts.length() == 0 {
     return Err(UnexpectedCharacter)
@@ -111,7 +124,7 @@ pub fn Keystroke::parse(
   if key == "" {
     Err(UnexpectedCharacter)
   } else {
-    Ok({ modifiers, key, })
+    Ok({ modifiers, key, alternate: None, })
   }
 }
 
@@ -278,12 +291,23 @@ fn same_keystrokes(left : Array[Keystroke], right : Array[Keystroke]) -> Bool {
 ///|
 /// Whether the binding's keystrokes are a prefix of the input. Returns the
 /// pending flag when the binding is longer than the typed input.
+fn keystroke_matches(binding : Keystroke, typed : Keystroke) -> Bool {
+  if binding.modifiers == typed.modifiers && binding.key == typed.key {
+    return true
+  }
+  match typed.alternate {
+    Some(alternate) => binding.key == alternate
+    None => false
+  }
+}
+
+///|
 fn match_keystrokes(binding : KeyBinding, input : Array[Keystroke]) -> Bool? {
   if input.length() > binding.keystrokes.length() {
     return None
   }
   for i in 0..<input.length() {
-    if binding.keystrokes[i] != input[i] {
+    if !keystroke_matches(binding.keystrokes[i], input[i]) {
       return None
     }
   }
@@ -295,6 +319,7 @@ fn match_keystrokes(binding : KeyBinding, input : Array[Keystroke]) -> Bool? {
 pub(all) struct BindingMatch {
   action : String
   depth : Int32
+  index : Int32
 }
 
 ///|
@@ -399,7 +424,7 @@ pub fn Keymap::bindings_for_input(
         if first_binding_index == None {
           first_binding_index = Some(entry.1)
         }
-        results.push({ action: binding.action, depth: entry.0, })
+        results.push({ action: binding.action, depth: entry.0, index: entry.1, })
       }
     }
   }
@@ -431,4 +456,52 @@ pub fn Keymap::bindings_for_input(
     }
   }
   (results, pending_sequences.length() > 0)
+}
+
+///|
+/// Bindings that could follow the typed input, in precedence order. Only
+/// candidates that would actually dispatch once completed are returned.
+pub fn Keymap::possible_next_bindings_for_input(
+  self : Keymap,
+  input : Array[Keystroke],
+  contexts : Array[KeyContext],
+) -> Array[KeyBinding] {
+  let candidates : Array[(Int32, Int32, KeyBinding)] = []
+  for i in 0..<self.bindings.length() {
+    let ix = self.bindings.length() - 1 - i
+    let binding = self.bindings[ix]
+    let pending = match match_keystrokes(binding, input) {
+      Some(pending) => pending
+      None => continue
+    }
+    if !pending {
+      continue
+    }
+    if binding.is_no_action() || binding.is_unbind() {
+      continue
+    }
+    let depth = match binding.depth(contexts) {
+      Some(depth) => depth
+      None => continue
+    }
+    let full : Array[Keystroke] = []
+    for keystroke in input {
+      full.push(keystroke)
+    }
+    for j in input.length()..<binding.keystrokes.length() {
+      full.push(binding.keystrokes[j])
+    }
+    let (matches, _) = self.bindings_for_input(full, contexts)
+    if matches.any(fn(m) { m.index == ix }) {
+      candidates.push((depth, ix, binding))
+    }
+  }
+  candidates.sort_by(fn(a, b) {
+    if a.0 != b.0 {
+      b.0.compare(a.0)
+    } else {
+      b.1.compare(a.1)
+    }
+  })
+  candidates.map(fn(entry) { entry.2 })
 }
