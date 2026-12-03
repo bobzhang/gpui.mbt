@@ -10,6 +10,10 @@ pub const MAX_FLEX_TREE_DEPTH : Int32 = 64
 
 pub const MAX_GRID_CELLS : Int32 = 4096
 
+pub fn ceil_to_device_pixel(Double, Double) -> Double
+
+pub fn floor_to_device_pixel(Double, Double) -> Double
+
 pub fn layout_flex(FlexContainer, Array[FlexItem]) -> Result[FlexLayout, LayoutError]
 
 pub fn layout_flex_root_box(UInt64, @primitives.Size, FlexTreeStyle, Array[FlexTreeNode]) -> Result[FlexTreeLayout, TreeLayoutError]
@@ -25,6 +29,12 @@ pub fn layout_grid(GridContainer, Array[GridItem]) -> Result[GridLayout, GridLay
 pub fn layout_mixed_tree_at(UInt64, @primitives.Rect, MixedTreeStyle, Array[MixedTreeNode], Double?, root_size? : @primitives.Size) -> Result[FlexTreeLayout, TreeLayoutError]
 
 pub fn resolve_dimension(Dimension, Double?) -> Result[Double?, LayoutError]
+
+pub fn round_half_toward_zero(Double) -> Double
+
+pub fn round_stroke_to_device_pixel(Double, Double) -> Double
+
+pub fn round_to_device_pixel(Double, Double) -> Double
 
 // Errors
 

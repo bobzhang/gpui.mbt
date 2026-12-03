@@ -361,15 +361,6 @@ fn snap_absolute_rect_to_device_grid(
 }
 
 ///|
-fn round_half_toward_zero(value : Double) -> Double {
-  let magnitude = if value < 0.0 { -value } else { value }
-  let rounded = (magnitude - 0.5).ceil()
-  if value < 0.0 {
-    -rounded
-  } else {
-    rounded
-  }
-}
 
 ///|
 pub struct FlexLayout {

@@ -34,6 +34,9 @@ type TabStopCase
 
 type TabStopTree
 
+#derive(@json.FromJson)
+type UtilCase
+
 // Type aliases
 
 // Traits
