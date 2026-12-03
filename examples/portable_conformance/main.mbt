@@ -47,7 +47,7 @@ fn EntityProbe::new() -> EntityProbe {
 }
 
 ///|
-fn EntityProbe::step(self : EntityProbe, id : String, op : String) -> Json {
+fn EntityProbe::step(self : EntityProbe, op : String) -> Json {
   match op {
     "create" => {
       let entity = self.app.create_entity({ count: 42, }).unwrap()
@@ -99,7 +99,7 @@ fn run_entity(rows : Array[Json]) -> Unit {
   for row in rows {
     let c : EntityCase = try! @json.from_json(row)
     guard !results.contains(c.id) else { abort("duplicate case id: \{c.id}") }
-    results[c.id] = probe.step(c.id, c.op)
+    results[c.id] = probe.step(c.op)
   }
   println(Json::object(results).stringify())
 }
