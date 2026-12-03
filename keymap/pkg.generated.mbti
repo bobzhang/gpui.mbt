@@ -1,0 +1,53 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/keymap"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct ContextEntry {
+  key : String
+  value : String?
+}
+
+#derive(Eq)
+pub(all) enum KeyBindingContextPredicate {
+  Identifier(String)
+  Equal(String, String)
+  NotEqual(String, String)
+  Descendant(KeyBindingContextPredicate, KeyBindingContextPredicate)
+  Not(KeyBindingContextPredicate)
+  And(KeyBindingContextPredicate, KeyBindingContextPredicate)
+  Or(KeyBindingContextPredicate, KeyBindingContextPredicate)
+}
+pub fn KeyBindingContextPredicate::display(Self) -> String
+pub fn KeyBindingContextPredicate::eval(Self, Array[KeyContext]) -> Bool
+pub fn KeyBindingContextPredicate::is_superset(Self, Self) -> Bool
+pub fn KeyBindingContextPredicate::parse(String) -> Result[Self, KeymapContextError]
+
+pub(all) struct KeyContext {
+  entries : Array[ContextEntry]
+}
+pub fn KeyContext::add(Self, String) -> Unit
+pub fn KeyContext::contains(Self, String) -> Bool
+pub fn KeyContext::display(Self) -> String
+pub fn KeyContext::extend_with(Self, Self) -> Unit
+pub fn KeyContext::get(Self, String) -> String?
+pub fn KeyContext::is_empty(Self) -> Bool
+pub fn KeyContext::new() -> Self
+pub fn KeyContext::parse(String) -> Result[Self, KeymapContextError]
+pub fn KeyContext::set(Self, String, String) -> Unit
+
+#derive(Eq)
+pub(all) enum KeymapContextError {
+  UnexpectedCharacter
+  UnexpectedEnd
+  ExpectedClosingParenthesis
+  ExpectedIdentifierOperand
+}
+pub fn KeymapContextError::message(Self) -> String
+
+// Type aliases
+
+// Traits

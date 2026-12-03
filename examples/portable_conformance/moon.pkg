@@ -1,6 +1,7 @@
 import {
   "f4ah6o/gpui/core",
   "f4ah6o/gpui/element",
+  "f4ah6o/gpui/keymap",
   "f4ah6o/gpui/layout",
   "f4ah6o/gpui/primitives",
   "moonbitlang/core/double",

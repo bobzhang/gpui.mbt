@@ -634,6 +634,9 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
 
     allowed_internal_edges = {
         "primitives": set(),
+        # Context predicates stay independent of layout and platform leaves; the
+        # future keymap builds on this package.
+        "keymap": set(),
         # Portable application runtime above platform/scene contracts. It owns
         # no native handles and can be reused by every native backend.
         "app": {"platform", "scene", "diagnostics", "primitives"},
@@ -790,7 +793,7 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
         "examples/layout_playground": {"layout", "primitives"},
         "examples/browser_layout": {"examples/layout_playground"},
         # Four-target replay of pinned upstream recordings; no host layer.
-        "examples/portable_conformance": {"core", "element", "layout", "primitives"},
+        "examples/portable_conformance": {"core", "element", "keymap", "layout", "primitives"},
         "examples/mcp_stdio": {"capability", "diagnostics", "mcp"},
     }
     required_runtime_packages = {

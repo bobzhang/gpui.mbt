@@ -145,6 +145,8 @@ fn main {
     run_color_hex(rows)
   } else if family == "util-rounding" {
     run_util_rounding(rows)
+  } else if family == "keymap-context" {
+    run_keymap_context(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

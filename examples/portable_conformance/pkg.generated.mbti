@@ -24,6 +24,9 @@ type EntityCase
 type EntityProbe
 
 #derive(@json.FromJson)
+type KeymapCase
+
+#derive(@json.FromJson)
 type PixelsCase
 
 #derive(@json.FromJson)
