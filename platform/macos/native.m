@@ -584,21 +584,25 @@ static int text_native_status(int status) {
   if (status == 14 || status == 8 || status == 10 || status == 2) return 9;
   return status ? 16 : 0;
 }
-static id<MTLTexture> text_mask_texture(NSString *text, double font_size, double scale,
+static id<MTLTexture> text_mask_texture(NSString *text, NSString *family, double font_size, double scale,
                                         CGRect bounds, NSPoint origin, CGRect *draw_bounds,
                                         float uv[4], BOOL *empty, int *error) {
-  NSData *utf8 = nil;
+  NSData *utf8 = nil, *family_utf8 = nil;
   *empty = NO;
   *error = 0;
   if (![text isKindOfClass:NSString.class] || text.length > 4096 ||
+      ![family isKindOfClass:NSString.class] ||
       !isfinite(font_size) || font_size <= 0 || font_size > 32 ||
       !isfinite(scale) || scale < 1 || scale > 8) {
     *error = 5; return nil;
   }
   utf8 = [text dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
   if (!utf8 || utf8.length > 4096) { *error = 5; return nil; }
+  family_utf8 = [family dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+  if (!family_utf8 || family_utf8.length == 0 || family_utf8.length > 256) { *error = 5; return nil; }
   GpuiMacosTextMask mask = {0};
-  int native_status = gpui_macos_text_raster_v1(utf8.bytes, (int32_t)utf8.length, font_size, scale, &mask);
+  int native_status = gpui_macos_text_raster_v2(utf8.bytes, (int32_t)utf8.length,
+      family_utf8.bytes, (int32_t)family_utf8.length, font_size, scale, &mask);
   if (native_status) { *error = text_native_status(native_status); gpui_macos_text_raster_free(&mask); return nil; }
   if (!mask.width || !mask.height || !mask.pixels) {
     *empty = YES; gpui_macos_text_raster_free(&mask); return nil;
@@ -688,10 +692,14 @@ static int present(GPWindow *w, const uint8_t *bytes, int32_t len) {
           CGRectGetWidth(item_bounds) > 2048 || CGRectGetHeight(item_bounds) > 128) return 13;
       double font_size = n(item, @"font_size");
       if (font_size <= 0 || font_size > 32) return 5;
+      /* An item without a family is drawn in the system sans face. */
+      id family = item[@"font_family"];
+      if (family && ![family isKindOfClass:NSString.class]) return 5;
+      if (!family) family = @"sans";
       CGRect text_bounds = item_bounds;
       BOOL empty = NO;
       int text_error = 0;
-      id<MTLTexture> texture = text_mask_texture(item[@"text"], font_size, w.scale,
+      id<MTLTexture> texture = text_mask_texture(item[@"text"], family, font_size, w.scale,
           item_bounds, NSMakePoint(origin_x, origin_y), &text_bounds, uv, &empty, &text_error);
       if (text_error) return text_error;
       if (empty) continue;

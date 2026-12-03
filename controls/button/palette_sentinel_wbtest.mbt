@@ -65,6 +65,7 @@ fn palette_expected_items(
       transform=@scene.AffineTransform::identity(),
       opacity=1.0,
       clip_chain_id=None,
+      font_family=None,
     ),
   ]
 }

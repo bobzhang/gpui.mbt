@@ -36,6 +36,7 @@ test "public constructors and direct items reject non-finite transforms" {
           transform~,
           opacity=1.0,
           clip_chain_id=None,
+          font_family=None,
         ),
         QuadItem(
           id=1,

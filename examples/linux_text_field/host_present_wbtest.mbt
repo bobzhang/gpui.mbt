@@ -247,6 +247,7 @@ fn field_e2e_with_late_malformed_text(
     transform=@scene.AffineTransform::identity(),
     opacity=1.0,
     clip_chain_id=None,
+    font_family=None,
   )
   let items : Array[@scene.SceneItem] = valid.items()
   items.push(invalid)

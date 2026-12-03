@@ -245,6 +245,7 @@ test "renderer preserves v1 clip intersection and rejects resource tables" {
     transform~,
     opacity=1.0,
     clip_chain_id=None,
+    font_family=None,
   )
   let text_scene = match
     @scene.SceneSnapshot::new(
@@ -403,6 +404,7 @@ test "mixed v2 serializer preserves order, UTF-8 spans and v1 rejection" {
       transform=@scene.AffineTransform::identity(),
       opacity=1.0,
       clip_chain_id=None,
+      font_family=None,
     )
     let invalid_scene = match
       @scene.SceneSnapshot::new(viewport, 1.0, [], [], [lone]) {
@@ -550,6 +552,7 @@ test "Wayland E2E lifecycle, stale snapshots, completion, recovery and stress" {
             transform=@scene.AffineTransform::identity(),
             opacity=1.0,
             clip_chain_id=None,
+            font_family=None,
           )
           let invalid_viewport = match
             @primitives.Rect::new(

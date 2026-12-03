@@ -398,14 +398,25 @@ int32_t gpui_macos_text_measure_v1(int32_t abi, const uint8_t *text,
 int32_t gpui_macos_text_raster_v1(const uint8_t *text, int32_t text_length,
                                   double font_size_px, double scale,
                                   GpuiMacosTextMask *output) {
+  const uint8_t system_sans[] = "sans";
+  return gpui_macos_text_raster_v2(text, text_length, system_sans, 4,
+                                   font_size_px, scale, output);
+}
+
+/* As v1, in the face `family` names ("sans": the system sans face). */
+int32_t gpui_macos_text_raster_v2(const uint8_t *text, int32_t text_length,
+                                  const uint8_t *family, int32_t family_length,
+                                  double font_size_px, double scale,
+                                  GpuiMacosTextMask *output) {
   if (!output)
     return GPUI_TEXT_INVALID_RESULT;
   memset(output, 0, sizeof(*output));
   if (!isfinite(scale) || scale <= 0.0 || scale > 8.0)
     return GPUI_TEXT_INVALID_RESULT;
-  const uint8_t system_sans[] = "sans";
+  if (!family || family_length <= 0 || family_length > 256)
+    return GPUI_TEXT_INVALID_RESULT;
   TextLayout layout = {0};
-  int status = create_layout(text, text_length, system_sans, 4,
+  int status = create_layout(text, text_length, family, family_length,
                              font_size_px, &layout);
   if (status)
     return status;
@@ -517,6 +528,21 @@ int32_t gpui_macos_text_raster_v1(const uint8_t *text, int32_t text_length,
                                   GpuiMacosTextMask *output) {
   (void)text;
   (void)text_length;
+  (void)font_size_px;
+  (void)scale;
+  if (output)
+    memset(output, 0, sizeof(*output));
+  return GPUI_TEXT_UNSUPPORTED_PLATFORM;
+}
+
+int32_t gpui_macos_text_raster_v2(const uint8_t *text, int32_t text_length,
+                                  const uint8_t *family, int32_t family_length,
+                                  double font_size_px, double scale,
+                                  GpuiMacosTextMask *output) {
+  (void)text;
+  (void)text_length;
+  (void)family;
+  (void)family_length;
   (void)font_size_px;
   (void)scale;
   if (output)

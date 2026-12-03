@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- Add an optional `font_family` to scene text items (`TextItem`,
+  `TextRunItem`; `SceneItem::text`, `SceneItem::text_run` and
+  `SceneBuilder::text` take `font_family?`). It is serialized only when given,
+  so existing snapshots keep their canonical JSON, and validated as a
+  non-empty name of at most 256 UTF-8 bytes without control characters
+  (`SnapshotError::InvalidFontFamily`). The macOS Metal host draws such items
+  in the named CoreText face through the new `gpui_macos_text_raster_v2`
+  (`gpui_macos_text_raster_v1` keeps drawing the system sans face); other
+  hosts still draw their default face.
+
 ### Fixed
 
 - Fix macOS `NSTextInputClient` input fidelity and backend ordering:

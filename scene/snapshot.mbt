@@ -10,6 +10,7 @@ pub enum SnapshotError {
   InvalidOpacity
   InvalidFontSize
   TextTooLong
+  InvalidFontFamily
   NonFiniteTransform
   UnknownClipChain
   DuplicateClipChain
@@ -172,6 +173,7 @@ pub(all) enum SceneItem {
     transform~ : AffineTransform,
     opacity~ : Double,
     clip_chain_id~ : Int32?,
+    font_family~ : String?,
   )
   TextRunItem(
     id~ : UInt64,
@@ -183,6 +185,7 @@ pub(all) enum SceneItem {
     transform~ : AffineTransform,
     opacity~ : Double,
     clip_chain_id~ : Int32?,
+    font_family~ : String?,
   )
 }
 
@@ -208,6 +211,9 @@ pub fn SceneItem::quad(
 /// One plain-text run, positioned at the bounds' top-left and clipped to them.
 /// Font sizes are logical pixels in (0, 1024]; text is at most 65,536 UTF-16
 /// code units. Empty text is valid. Clip references are checked by the snapshot.
+/// `font_family` names the face (at most 256 UTF-8 bytes, no control
+/// characters); without it, the renderer's system sans face. Renderers that
+/// cannot load a named face draw their default one (see the status page).
 pub fn SceneItem::text(
   id : UInt64,
   bounds : @primitives.Rect,
@@ -217,8 +223,9 @@ pub fn SceneItem::text(
   transform : AffineTransform,
   opacity : Double,
   clip_chain_id : Int32?,
+  font_family? : String,
 ) -> Result[SceneItem, SnapshotError] {
-  match snapshot_validate_text(text, font_size) {
+  match snapshot_validate_text(text, font_size, font_family) {
     Err(error) => Err(error)
     Ok(_) =>
       if !snapshot_finite(opacity) || opacity < 0.0 || opacity > 1.0 {
@@ -236,6 +243,7 @@ pub fn SceneItem::text(
             transform~,
             opacity~,
             clip_chain_id~,
+            font_family~,
           ),
         )
       }
@@ -243,10 +251,11 @@ pub fn SceneItem::text(
 }
 
 ///|
-/// One plain system-sans text run with an independent item-local origin and
-/// exact item-local clip bounds. Font sizes are logical pixels in (0, 1024];
-/// text is at most 65,536 UTF-16 code units. Empty text is valid. Clip
-/// references are checked by the snapshot.
+/// One plain-text run with an independent item-local origin and exact
+/// item-local clip bounds, in `font_family` (as for `text`) or the system sans
+/// face. Font sizes are logical pixels in (0, 1024]; text is at most 65,536
+/// UTF-16 code units. Empty text is valid. Clip references are checked by the
+/// snapshot.
 pub fn SceneItem::text_run(
   id : UInt64,
   bounds : @primitives.Rect,
@@ -257,8 +266,9 @@ pub fn SceneItem::text_run(
   transform : AffineTransform,
   opacity : Double,
   clip_chain_id : Int32?,
+  font_family? : String,
 ) -> Result[SceneItem, SnapshotError] {
-  match snapshot_validate_text(text, font_size) {
+  match snapshot_validate_text(text, font_size, font_family) {
     Err(error) => Err(error)
     Ok(_) =>
       if !snapshot_finite(opacity) || opacity < 0.0 || opacity > 1.0 {
@@ -277,6 +287,7 @@ pub fn SceneItem::text_run(
             transform~,
             opacity~,
             clip_chain_id~,
+            font_family~,
           ),
         )
       }
@@ -358,8 +369,9 @@ fn snapshot_validate_items(
   let mut item_index = 0
   while item_index < items.length() && failure is None {
     match items[item_index] {
-      TextItem(text~, font_size~, ..) | TextRunItem(text~, font_size~, ..) =>
-        match snapshot_validate_text(text, font_size) {
+      TextItem(text~, font_size~, font_family~, ..)
+      | TextRunItem(text~, font_size~, font_family~, ..) =>
+        match snapshot_validate_text(text, font_size, font_family) {
           Err(error) => return Err(error)
           Ok(_) => ()
         }
@@ -407,14 +419,43 @@ fn snapshot_validate_items(
 fn snapshot_validate_text(
   text : String,
   font_size : Double,
+  font_family : String?,
 ) -> Result[Unit, SnapshotError] {
   if !snapshot_finite(font_size) || font_size <= 0.0 || font_size > 1024.0 {
     Err(InvalidFontSize)
   } else if text.length() > 65_536 {
     Err(TextTooLong)
+  } else if font_family is Some(family) && !snapshot_valid_font_family(family) {
+    Err(InvalidFontFamily)
   } else {
     Ok(())
   }
+}
+
+///|
+/// A face name: non-empty, at most 256 UTF-8 bytes, without control
+/// characters (it travels in the snapshot's JSON to native renderers).
+fn snapshot_valid_font_family(family : String) -> Bool {
+  if family.length() == 0 {
+    return false
+  }
+  let mut bytes = 0
+  for c in family {
+    let code = c.to_int()
+    if code < 0x20 || code == 0x7f {
+      return false
+    }
+    bytes += if code < 0x80 {
+      1
+    } else if code < 0x800 {
+      2
+    } else if code < 0x10000 {
+      3
+    } else {
+      4
+    }
+  }
+  bytes <= 256
 }
 
 ///|
@@ -748,12 +789,13 @@ fn snapshot_item_json(item : SceneItem) -> String {
       transform~,
       opacity~,
       clip_chain_id~,
+      font_family~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"
         Some(value) => "\{value}"
       }
-      "{\"kind\":\"text\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
+      "{\"kind\":\"text\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\{snapshot_font_family_json(font_family)}\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
     }
     TextRunItem(
       id~,
@@ -765,13 +807,24 @@ fn snapshot_item_json(item : SceneItem) -> String {
       transform~,
       opacity~,
       clip_chain_id~,
+      font_family~,
     ) => {
       let clip_json = match clip_chain_id {
         None => "null"
         Some(value) => "\{value}"
       }
-      "{\"kind\":\"text_run\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text_origin\":{\"x\":\{snapshot_double(text_origin.x())},\"y\":\{snapshot_double(text_origin.y())}},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
+      "{\"kind\":\"text_run\",\"id\":\{id},\"bounds\":\{snapshot_rect_json(bounds)},\"text_origin\":{\"x\":\{snapshot_double(text_origin.x())},\"y\":\{snapshot_double(text_origin.y())}},\"text\":\{snapshot_text_json(text)},\"font_size\":\{snapshot_double(font_size)},\{snapshot_font_family_json(font_family)}\"color\":\{snapshot_color_json(color)},\"transform\":\{snapshot_transform_json(transform)},\"opacity\":\{snapshot_double(opacity)},\"clip_chain_id\":\{clip_json}}"
     }
+  }
+}
+
+///|
+/// The `"font_family":"…",` member of a text item, or nothing without one, so
+/// that snapshots without families serialize as before.
+fn snapshot_font_family_json(font_family : String?) -> String {
+  match font_family {
+    None => ""
+    Some(family) => "\"font_family\":\{snapshot_text_json(family)},"
   }
 }
 
