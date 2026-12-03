@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests/conformance'
-FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity')
+FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop')
 TARGETS = ('js', 'native', 'wasm', 'wasm-gc')
 
 
@@ -47,6 +47,17 @@ def valid(family, value):
         if value.keys() == {'live'}:
             return type(value['live']) is bool
         return value.keys() == {'count'} and type(value['count']) is int
+    if family == 'tab-stop':
+        if not isinstance(value, dict) or value.keys() != {
+                'next', 'prev', 'overflow_next', 'overflow_prev', 'anchors'}:
+            return False
+        arrays = value['next'], value['prev']
+        return (all(isinstance(a, list) and all(isinstance(s, str) for s in a) for a in arrays)
+                and isinstance(value['overflow_next'], str)
+                and isinstance(value['overflow_prev'], str)
+                and isinstance(value['anchors'], dict)
+                and all(isinstance(k, str) and isinstance(v, str)
+                        for k, v in value['anchors'].items()))
     if family == 'pixels-to-i32':
         return type(value) in (int, float) and math.isfinite(value) and value == int(value)
     if family != 'bounds-join':
@@ -55,8 +66,57 @@ def valid(family, value):
         coordinates(v) for v in value.values())
 
 
+def assertion_oracle(data, family, manifest, value):
+    required = {'kind', 'zed_revision', 'source_path', 'source_sha256', 'toolchain',
+                'upstream_tests', 'upstream_tests_passed', 'upstream_tests_ran',
+                'upstream_tests_sha256', 'provenance_sha256'}
+    if value.keys() != required:
+        raise ValueError('recording manifest lacks an assertion-oracle record')
+    provenance_path = data / 'provenance' / f'{family}.json'
+    if not provenance_path.is_file():
+        raise ValueError(f'{provenance_path}: oracle provenance is not vendored')
+    provenance = decode(provenance_path.read_bytes())
+    provenance_required = {'kind', 'zed_revision', 'zed_clean', 'source_path', 'source_sha256',
+                           'toolchain', 'upstream_tests', 'upstream_tests_passed',
+                           'upstream_tests_ran', 'upstream_tests_failed',
+                           'upstream_tests_sha256', 'cases_sha256', 'reference_sha256',
+                           'limitation'}
+    if provenance.keys() != provenance_required:
+        raise ValueError('vendored assertion provenance has an unexpected schema')
+    if hashlib.sha256(provenance_path.read_bytes()).hexdigest() != value['provenance_sha256']:
+        raise ValueError('assertion provenance digest does not match the manifest')
+    if (provenance['cases_sha256'] != manifest['cases_sha256']
+            or provenance['reference_sha256'] != manifest['reference_sha256']):
+        raise ValueError('assertion provenance does not bind this corpus')
+    if provenance['zed_clean'] is not True or provenance['upstream_tests_passed'] is not True:
+        raise ValueError('assertion provenance is not from a clean passing run')
+    for key in required - {'provenance_sha256', 'toolchain'}:
+        if value[key] != provenance[key]:
+            raise ValueError(f'assertion oracle {key} disagrees with the vendored provenance')
+    toolchain = provenance['toolchain']
+    if (not isinstance(toolchain, dict)
+            or toolchain.keys() != {'rustc', 'cargo', 'host', 'rustc_verbose'}
+            or value['toolchain'] != {k: toolchain[k] for k in ('rustc', 'cargo', 'host')}):
+        raise ValueError('assertion oracle toolchain disagrees with the vendored provenance')
+    if value['zed_revision'] != manifest['source_revision']:
+        raise ValueError('assertion oracle is not the pinned revision')
+    declared = sorted(str(item).rsplit('::', 1)[-1] for item in manifest.get('upstream_tests', []))
+    executed = sorted(str(item).rsplit('::', 1)[-1] for item in value['upstream_tests_ran'])
+    if not declared or declared != executed:
+        raise ValueError('manifest declarations and executed tests differ')
+    canonical = '\n'.join(sorted(value['upstream_tests_ran'])) + (
+        f"\n{len(value['upstream_tests_ran'])} passed; 0 failed")
+    if value['upstream_tests_sha256'] != hashlib.sha256(canonical.encode()).hexdigest():
+        raise ValueError('assertion test-outcome digest is inconsistent')
+    return value
+
+
 def oracle(data, family, manifest):
     value = manifest.get('oracle')
+    if not isinstance(value, dict):
+        raise ValueError('recording manifest lacks an oracle record')
+    if value.get('kind') == 'gpui-test-assertions':
+        return assertion_oracle(data, family, manifest, value)
     required = {'kind', 'zed_revision', 'gpui_features', 'toolchain', 'upstream_tests',
                 'upstream_tests_passed', 'upstream_tests_ran', 'upstream_tests_sha256',
                 'provenance_sha256', 'oracle_lock_sha256', 'zed_lock_sha256'}
@@ -109,9 +169,14 @@ def oracle(data, family, manifest):
 
 def fixture(data, family):
     manifest = decode((data / f'{family}.json').read_bytes())
-    attribution = 'upstream_symbol' if family == 'bounds-contains' else 'upstream_test'
-    if manifest.keys() != {'source_revision', attribution, 'cases_sha256',
-                           'reference_sha256', 'oracle'}:
+    if family == 'tab-stop':
+        required = {'source_revision', 'upstream_tests', 'cases_sha256',
+                    'reference_sha256', 'oracle'}
+    else:
+        attribution = 'upstream_symbol' if family == 'bounds-contains' else 'upstream_test'
+        required = {'source_revision', attribution, 'cases_sha256',
+                    'reference_sha256', 'oracle'}
+    if manifest.keys() != required:
         raise ValueError('invalid recording manifest')
     if not re.fullmatch('[0-9a-f]{40}', manifest['source_revision']):
         raise ValueError('invalid source revision')
@@ -120,7 +185,17 @@ def fixture(data, family):
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
     ids = []
-    if family == 'app-entity':
+    if family == 'tab-stop':
+        for case in cases:
+            if (not case.keys() >= {'id', 'upstream_test', 'ops', 'expected', 'anchors'}
+                    or not isinstance(case['id'], str) or not case['id']
+                    or not isinstance(case['ops'], list)
+                    or not all(isinstance(op, str) for op in case['ops'])
+                    or not isinstance(case['anchors'], list)
+                    or not all(isinstance(k, str) for k in case['anchors'])):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
+    elif family == 'app-entity':
         for case in cases:
             if (case.keys() != {'id', 'op'} or not isinstance(case['id'], str)
                     or case['op'] not in ('create', 'read', 'update')):
@@ -147,7 +222,7 @@ def fixture(data, family):
         row = decode(line)
         key = row.pop('id')
         field = 'i32' if family == 'pixels-to-i32' else family.removeprefix('bounds-')
-        value = row[field] if family != 'bounds-join' and row.keys() == {field} else row
+        value = row[field] if family not in ('bounds-join', 'tab-stop') and row.keys() == {field} else row
         if key in expected or not valid(family, value):
             raise ValueError(f'duplicate or malformed reference: {key}')
         expected[key] = value

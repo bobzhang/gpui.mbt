@@ -139,6 +139,8 @@ fn main {
   let rows : Array[Json] = try! @json.from_json(@json.parse(input))
   if family == "app-entity" {
     run_entity(rows)
+  } else if family == "tab-stop" {
+    run_tab_stop(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
