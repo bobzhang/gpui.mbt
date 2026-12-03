@@ -22,6 +22,89 @@ struct PixelsCase {
 }
 
 ///|
+#derive(FromJson)
+struct EntityCase {
+  id : String
+  op : String
+}
+
+///|
+struct Counter {
+  count : Int32
+}
+
+///|
+struct EntityProbe {
+  app : @core.App
+  mut entity : @core.Entity[Counter]?
+}
+
+///|
+fn EntityProbe::new() -> EntityProbe {
+  let app = @core.App::new().unwrap()
+  app.start().unwrap()
+  { app, entity: None, }
+}
+
+///|
+fn EntityProbe::step(self : EntityProbe, id : String, op : String) -> Json {
+  match op {
+    "create" => {
+      let entity = self.app.create_entity({ count: 42, }).unwrap()
+      self.entity = Some(entity)
+      Json::object({ "live": Json::boolean(entity.is_live()) })
+    }
+    "read" => {
+      let entity = match self.entity {
+        Some(entity) => entity
+        None => abort("read before create")
+      }
+      Json::object({
+        "count": Json::number(
+          self.app.read(entity, c => c.count).unwrap().to_double(),
+        ),
+      })
+    }
+    "update" => {
+      let entity = match self.entity {
+        Some(entity) => entity
+        None => abort("update before create")
+      }
+      self.app
+      .update(entity, ctx => {
+        match ctx.get() {
+          Err(error) => Err(error)
+          Ok(current) =>
+            match ctx.set({ count: current.count + 1, }) {
+              Err(error) => Err(error)
+              Ok(_) => ctx.notify()
+            }
+        }
+      })
+      .unwrap()
+      Json::object({
+        "count": Json::number(
+          self.app.read(entity, c => c.count).unwrap().to_double(),
+        ),
+      })
+    }
+    _ => abort("unknown entity operation: \{op}")
+  }
+}
+
+///|
+fn run_entity(rows : Array[Json]) -> Unit {
+  let probe = EntityProbe::new()
+  let results : Map[String, Json] = Map([])
+  for row in rows {
+    let c : EntityCase = try! @json.from_json(row)
+    guard !results.contains(c.id) else { abort("duplicate case id: \{c.id}") }
+    results[c.id] = probe.step(c.id, c.op)
+  }
+  println(Json::object(results).stringify())
+}
+
+///|
 fn rect(values : (Double, Double, Double, Double)) -> @primitives.Rect {
   let (x, y, width, height) = values
   @primitives.Rect::new(x, y, width, height).unwrap()
@@ -54,43 +137,47 @@ fn main {
     abort("expected family and JSON array")
   }
   let rows : Array[Json] = try! @json.from_json(@json.parse(input))
-  let results : Map[String, Json] = Map([])
-  for row in rows {
-    let (id, value) = match family {
-      "pixels-to-i32" => {
-        let c : PixelsCase = try! @json.from_json(row)
-        (c.id, Json::number(pixels_value(c.token).to_int().to_double()))
+  if family == "app-entity" {
+    run_entity(rows)
+  } else {
+    let results : Map[String, Json] = Map([])
+    for row in rows {
+      let (id, value) = match family {
+        "pixels-to-i32" => {
+          let c : PixelsCase = try! @json.from_json(row)
+          (c.id, Json::number(pixels_value(c.token).to_int().to_double()))
+        }
+        "bounds-contains" => {
+          let c : PointCase = try! @json.from_json(row)
+          let (x, y) = c.point
+          (
+            c.id,
+            Json::boolean(
+              rect(c.a).contains_pointer(@primitives.Point::new(x, y).unwrap()),
+            ),
+          )
+        }
+        "bounds-intersects" | "bounds-join" => {
+          let c : BoundsCase = try! @json.from_json(row)
+          let a = rect(c.a)
+          let b = rect(c.b)
+          (
+            c.id,
+            if family == "bounds-intersects" {
+              Json::boolean(a.intersects(b))
+            } else {
+              Json::object({
+                "join": coordinates(a.join(b).unwrap()),
+                "union": coordinates(a.union(b).unwrap()),
+              })
+            },
+          )
+        }
+        _ => abort("unknown family: \{family}")
       }
-      "bounds-contains" => {
-        let c : PointCase = try! @json.from_json(row)
-        let (x, y) = c.point
-        (
-          c.id,
-          Json::boolean(
-            rect(c.a).contains_pointer(@primitives.Point::new(x, y).unwrap()),
-          ),
-        )
-      }
-      "bounds-intersects" | "bounds-join" => {
-        let c : BoundsCase = try! @json.from_json(row)
-        let a = rect(c.a)
-        let b = rect(c.b)
-        (
-          c.id,
-          if family == "bounds-intersects" {
-            Json::boolean(a.intersects(b))
-          } else {
-            Json::object({
-              "join": coordinates(a.join(b).unwrap()),
-              "union": coordinates(a.union(b).unwrap()),
-            })
-          },
-        )
-      }
-      _ => abort("unknown family: \{family}")
+      guard !results.contains(id) else { abort("duplicate case id: \{id}") }
+      results[id] = value
     }
-    guard !results.contains(id) else { abort("duplicate case id: \{id}") }
-    results[id] = value
+    println(Json::object(results).stringify())
   }
-  println(Json::object(results).stringify())
 }

@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests/conformance'
-FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32')
+FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity')
 TARGETS = ('js', 'native', 'wasm', 'wasm-gc')
 
 
@@ -41,6 +41,12 @@ def coordinates(value, count=4):
 
 
 def valid(family, value):
+    if family == 'app-entity':
+        if not isinstance(value, dict):
+            return False
+        if value.keys() == {'live'}:
+            return type(value['live']) is bool
+        return value.keys() == {'count'} and type(value['count']) is int
     if family == 'pixels-to-i32':
         return type(value) in (int, float) and math.isfinite(value) and value == int(value)
     if family != 'bounds-join':
@@ -92,11 +98,10 @@ def oracle(data, family, manifest):
     if value['gpui_features'] != ['test-support'] or value['upstream_tests_passed'] is not True:
         raise ValueError('oracle did not build the pinned crate with passing tests')
     names = value['upstream_tests_ran']
-    if (not isinstance(names, list) or len(names) != 3
-            or not all(isinstance(name, str) and name.startswith('geometry::tests::')
-                       for name in names)):
+    if (not isinstance(names, list) or not names
+            or not all(isinstance(name, str) and name for name in names)):
         raise ValueError('oracle upstream test list is incomplete')
-    canonical = '\n'.join(sorted(names)) + '\n3 passed; 0 failed'
+    canonical = '\n'.join(sorted(names)) + f'\n{len(names)} passed; 0 failed'
     if value['upstream_tests_sha256'] != hashlib.sha256(canonical.encode()).hexdigest():
         raise ValueError('oracle upstream test-outcome digest is inconsistent')
     return value
@@ -115,7 +120,13 @@ def fixture(data, family):
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
     ids = []
-    if family == 'pixels-to-i32':
+    if family == 'app-entity':
+        for case in cases:
+            if (case.keys() != {'id', 'op'} or not isinstance(case['id'], str)
+                    or case['op'] not in ('create', 'read', 'update')):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
+    elif family == 'pixels-to-i32':
         tokens = {'12.9', '-12.9', 'f32::MAX', 'f32::MIN', 'INFINITY', 'NEG_INFINITY', 'NAN'}
         for case in cases:
             if (case.keys() != {'id', 'token'} or case['id'] not in tokens

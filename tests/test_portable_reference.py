@@ -60,6 +60,17 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'manifest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_entity_observations_keep_their_types(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'app-entity')
+        self.assertEqual([c['op'] for c in cases], ['create', 'read', 'update', 'read'])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('app-entity', expected, actual))
+        self.assertTrue(passed(expected))
+        for mutated in (dict(expected, create={'live': 1}),
+                        dict(expected, **{'read-initial': {'count': True}}),
+                        dict(expected, create={'live': True, 'extra': 0})):
+            self.assertFalse(passed(mutated))
+
     def test_tampered_vendored_provenance_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / 'recording'

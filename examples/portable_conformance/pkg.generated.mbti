@@ -13,6 +13,13 @@ import {
 #derive(@json.FromJson)
 type BoundsCase
 
+type Counter
+
+#derive(@json.FromJson)
+type EntityCase
+
+type EntityProbe
+
 #derive(@json.FromJson)
 type PixelsCase
 
