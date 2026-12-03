@@ -467,7 +467,7 @@
         {
           "path": "crates/gpui/Cargo.toml",
           "url": "https://github.com/zed-industries/zed/blob/990565e563c9973425dac6dd72606b0d2dd9e21f/crates/gpui/Cargo.toml",
-          "evidence": "The owning GPUI package declares Apache-2.0; the pinned test bodies are compiled from the immutable Git blob at this revision and are not vendored into the repository."
+          "evidence": "The owning GPUI package declares Apache-2.0; the pinned crate is built from a full Zed checkout and its lockfile, and the original test declarations are executed rather than copied."
         }
       ],
       "destination_paths": [
@@ -476,14 +476,17 @@
         "controls/button/button.mbt",
         "controls/button/button_test.mbt",
         "element/scroll_viewport.mbt",
-        "docs/conformance-pointer.md"
+        "docs/conformance-pointer.md",
+        "tests/conformance",
+        "scripts/replay_bounds_intersects.py"
       ],
       "method": "independent_from_behavior",
       "material_deviations": [
-        "Adds strict Rect::intersects and empty-skipping Rect::join while retaining the existing closed Rect::contains and nonempty closed Rect::intersection contracts.",
+        "Adds strict Rect::intersects, empty-skipping Rect::join and a half-open Rect::contains_pointer while retaining the existing closed Rect::contains and nonempty closed Rect::intersection contracts.",
         "Pointer hit coverage stays half-open and is now shared by Button hover/arm/release and element hit testing; geometric containment remains closed.",
-        "Reference observations come from a source slice that compiles the pinned methods plus the original test_bounds_intersects and test_bounds_join bodies; it is not a full GPUI build and makes no Rust source or binary compatibility claim.",
-        "Candidate probes run the production MoonBit methods on native, js, wasm and wasm-gc. Only two of 637 discovered upstream tests are represented; this is not whole-framework compatibility."
+        "Reference observations come from the real gpui crate built from a full Zed checkout at 990565e563c9973425dac6dd72606b0d2dd9e21f with test-support and Rust 1.100.1; the recorder runs the original geometry tests before probing. This is not a Rust source or binary compatibility claim.",
+        "Candidate probes run the production MoonBit methods on native, js, wasm and wasm-gc. Three of 637 discovered upstream tests are represented; this is not whole-framework compatibility.",
+        "The earlier source-slice recordings were replaced; their observations were value-identical, and the legacy snapshots remain archived in gpui-conformance."
       ]
     }
   ]
