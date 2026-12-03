@@ -26,6 +26,11 @@ type PixelsCase
 #derive(@json.FromJson)
 type PointCase
 
+#derive(@json.FromJson)
+type TabStopCase
+
+type TabStopTree
+
 // Type aliases
 
 // Traits

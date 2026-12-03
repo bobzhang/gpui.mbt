@@ -60,6 +60,24 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'manifest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_tab_stop_assertions_are_typed_and_bound(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'tab-stop')
+        self.assertEqual(len(cases), 10)
+        self.assertEqual(expected['test_tab_handles']['next'],
+                         ['n0', 'n5', 'n1', 'n2', 'n6'])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('tab-stop', expected, actual))
+        self.assertTrue(passed(expected))
+        for mutated in (dict(expected, **{'test_tab_handles': {'next': [], 'prev': [],
+                                                               'overflow_next': 'n0',
+                                                               'overflow_prev': 'n6',
+                                                               'anchors': {}}}),
+                        dict(expected, **{'test_tab_non_stop_filtering': {
+                            'next': ['n2', 'n1'], 'prev': ['n1', 'n2'],
+                            'overflow_next': 'n2', 'overflow_prev': 'n1',
+                            'anchors': {'n0:next': 'n2'}}})):
+            self.assertFalse(passed(mutated))
+
     def test_entity_observations_keep_their_types(self):
         _, cases, expected = replay.fixture(replay.DATA, 'app-entity')
         self.assertEqual([c['op'] for c in cases], ['create', 'read', 'update', 'read'])
