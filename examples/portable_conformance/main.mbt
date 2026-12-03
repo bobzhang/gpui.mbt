@@ -141,6 +141,8 @@ fn main {
     run_entity(rows)
   } else if family == "tab-stop" {
     run_tab_stop(rows)
+  } else if family == "color-hex" {
+    run_color_hex(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

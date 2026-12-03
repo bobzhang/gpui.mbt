@@ -60,6 +60,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'manifest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_color_hex_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'color-hex')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(expected['mixed-case']['rgba'], [222, 173, 190, 239])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('color-hex', expected, actual))
+        self.assertTrue(passed(expected))
+        for mutated in (dict(expected, **{'mixed-case': {'rgba': [222, 173, 190, 238]}}),
+                        dict(expected, **{'padded': {'rgba': [245, 245, 245]}}),
+                        dict(expected, **{'three-value': {'rgba': [255, 0, 153, True]}})):
+            self.assertFalse(passed(mutated))
+
     def test_tab_stop_assertions_are_typed_and_bound(self):
         _, cases, expected = replay.fixture(replay.DATA, 'tab-stop')
         self.assertEqual(len(cases), 10)

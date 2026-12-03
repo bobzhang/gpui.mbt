@@ -13,6 +13,9 @@ import {
 #derive(@json.FromJson)
 type BoundsCase
 
+#derive(@json.FromJson)
+type ColorCase
+
 type Counter
 
 #derive(@json.FromJson)
