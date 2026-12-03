@@ -46,6 +46,33 @@ fn run_keymap_bindings(rows : Array[Json]) -> Unit {
     }
     let query_results : Array[Json] = []
     for query in c.queries {
+      if query.op == Some("possible_next") {
+        let input_text = match query.input {
+          Some(input) => input
+          None => abort("possible-next query without an input")
+        }
+        let input = match @keymap.Keystroke::parse_sequence(input_text) {
+          Ok(input) => input
+          Err(_) => abort("invalid keystrokes in \{c.id}")
+        }
+        let contexts : Array[@keymap.KeyContext] = []
+        for text in query.contexts.unwrap_or([]) {
+          match @keymap.KeyContext::parse(text) {
+            Ok(context) => contexts.push(context)
+            Err(_) => abort("invalid context in \{c.id}")
+          }
+        }
+        let bindings = keymap
+          .possible_next_bindings_for_input(input, contexts)
+          .map(fn(binding) {
+            Json::array([
+              Json::string(binding.keystrokes_text()),
+              Json::string(binding.action),
+            ])
+          })
+        query_results.push(Json::object({ "bindings": Json::array(bindings) }))
+        continue
+      }
       if query.op == Some("action") {
         let action = match query.action {
           Some(action) => action
