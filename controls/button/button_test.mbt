@@ -111,6 +111,23 @@ test "pointer repeats do not duplicate a press and outside release cancels it" {
 }
 
 ///|
+test "button pointer coverage excludes its right and bottom edges" {
+  let button = button_test_button()
+  for edge in [(180.0, 50.0), (40.0, 70.0)] {
+    let (x, y) = edge
+    let (at_edge, down) = button.handle_input(
+      button_test_pointer(true, x, y, true),
+    )
+    assert_false(at_edge.is_pressed() || down.consumed())
+    let (pressed, _) = button.handle_input(
+      button_test_pointer(true, 20, 30, true),
+    )
+    let (_, up) = pressed.handle_input(button_test_pointer(false, x, y, true))
+    assert_true(up.effect() is @button.None)
+  }
+}
+
+///|
 test "outside origins and secondary mouse buttons never arm the control" {
   let button = button_test_button()
   let (outside_down, outside) = button.handle_input(

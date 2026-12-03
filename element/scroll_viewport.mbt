@@ -161,10 +161,7 @@ fn pointer_in_bounds(
   bounds : @primitives.Rect,
   position : @primitives.Point,
 ) -> Bool {
-  position.x() >= bounds.left() &&
-  position.x() < bounds.right() &&
-  position.y() >= bounds.top() &&
-  position.y() < bounds.bottom()
+  bounds.contains_pointer(position)
 }
 
 ///|

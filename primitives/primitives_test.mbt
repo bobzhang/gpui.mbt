@@ -66,6 +66,66 @@ test "rectangles contain representable edges and compose geometry operations" {
 }
 
 ///|
+test "bounds intersection predicate distinguishes touching from interior" {
+  let a = test_rect(0, 0, 5, 5)
+  for
+    pair in [
+      (test_rect(5, 1, 2, 2), false),
+      (test_rect(1, 5, 2, 2), false),
+      (test_rect(5, 5, 2, 2), false),
+      (test_rect(1, 1, 0, 0), true),
+      (test_rect(-1, -1, 2, 2), true),
+      (test_rect(0, 6, 5, 1), false),
+    ] {
+    let (b, expected) = pair
+    assert_eq(a.intersects(b), expected)
+    assert_eq(b.intersects(a), expected)
+  }
+}
+
+///|
+fn expect_join(
+  left : @primitives.Rect,
+  right : @primitives.Rect,
+) -> @primitives.Rect raise {
+  match left.join(right) {
+    Ok(value) => value
+    Err(_) => fail("representable join was rejected")
+  }
+}
+
+///|
+test "bounds join skips empty extents on either side" {
+  let full = test_rect(10, 20, 30, 40)
+  for
+    empty in [
+      test_rect(0, 0, 0, 40),
+      test_rect(0, 0, 30, 0),
+      test_rect(0, 0, 0, 0),
+      test_rect(70, 80, 0, 40),
+    ] {
+    assert_true(expect_join(full, empty) == full)
+    assert_true(expect_join(empty, full) == full)
+  }
+}
+
+///|
+test "bounds join keeps non-empty rectangles and the right-hand empty default" {
+  let left = test_rect(0, 0, 5, 5)
+  let right = test_rect(20, 10, 4, 6)
+  let union = expect_join(left, right)
+  assert_true(union == expect_join(right, left))
+  assert_true(union.contains_rect(left))
+  assert_true(union.contains_rect(right))
+
+  let first_empty = test_rect(1, 2, 0, 0)
+  let second_empty = test_rect(7, 8, 0, 0)
+  assert_true(expect_join(first_empty, first_empty) == first_empty)
+  assert_true(expect_join(first_empty, second_empty) == second_empty)
+  assert_true(expect_join(second_empty, first_empty) == first_empty)
+}
+
+///|
 test "geometry scale round trips and rejects overflow" {
   let point = match @primitives.Point::new(1.5, -2.25) {
     Ok(value) => value

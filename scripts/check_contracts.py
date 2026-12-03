@@ -789,6 +789,8 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
         "examples/browser_board": {"examples/task_board"},
         "examples/layout_playground": {"layout", "primitives"},
         "examples/browser_layout": {"examples/layout_playground"},
+        # Four-target replay of pinned upstream recordings; no host layer.
+        "examples/portable_conformance": {"primitives"},
         "examples/mcp_stdio": {"capability", "diagnostics", "mcp"},
     }
     required_runtime_packages = {

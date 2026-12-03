@@ -1,0 +1,52 @@
+name: Portable GPUI reference replay
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recorded-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [js, native, wasm, wasm-gc]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: hustcer/setup-moonbit@1522f9aef02a8ca0187dfc00a41f5dd6b16750f7 # v1.23
+        with:
+          version: 1.0.0-rc1+3c0520448
+          core-version: 1.0.0-rc1+3c0520448
+      - name: Compare public bounds observations to recorded upstream results
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          rc=0
+          base=()
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+            base=(--baseline-ref "$BASE_SHA")
+          else
+            git fetch --depth=1 origin main
+            base=(--baseline-ref origin/main)
+          fi
+          for family in bounds-intersects bounds-join bounds-contains pixels-to-i32; do
+            python3 scripts/replay_bounds_intersects.py --target "$TARGET" --family "$family" "${base[@]}" --report "_build/reference/$TARGET-${family#bounds-}.json" || rc=1
+          done
+          exit "$rc"
+      - name: Retain replay reports (including mismatches)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-reference-${{ matrix.target }}
+          path: _build/reference/
+          if-no-files-found: error

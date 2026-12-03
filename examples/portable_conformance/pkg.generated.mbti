@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/examples/portable_conformance"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(@json.FromJson)
+type BoundsCase
+
+#derive(@json.FromJson)
+type PixelsCase
+
+#derive(@json.FromJson)
+type PointCase
+
+// Type aliases
+
+// Traits
