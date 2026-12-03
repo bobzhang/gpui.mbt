@@ -6,10 +6,24 @@ package "f4ah6o/gpui/keymap"
 // Errors
 
 // Types and methods
+pub(all) struct BindingMatch {
+  action : String
+  depth : Int32
+}
+
 pub(all) struct ContextEntry {
   key : String
   value : String?
 }
+
+pub(all) struct KeyBinding {
+  keystrokes : Array[Keystroke]
+  action : String
+  predicate : KeyBindingContextPredicate?
+}
+pub fn KeyBinding::depth(Self, Array[KeyContext]) -> Int32?
+pub fn KeyBinding::is_no_action(Self) -> Bool
+pub fn KeyBinding::new(String, String, String?) -> Result[Self, KeymapContextError]
 
 #derive(Eq)
 pub(all) enum KeyBindingContextPredicate {
@@ -21,6 +35,7 @@ pub(all) enum KeyBindingContextPredicate {
   And(KeyBindingContextPredicate, KeyBindingContextPredicate)
   Or(KeyBindingContextPredicate, KeyBindingContextPredicate)
 }
+pub fn KeyBindingContextPredicate::depth_of(Self, Array[KeyContext]) -> Int32?
 pub fn KeyBindingContextPredicate::display(Self) -> String
 pub fn KeyBindingContextPredicate::eval(Self, Array[KeyContext]) -> Bool
 pub fn KeyBindingContextPredicate::is_superset(Self, Self) -> Bool
@@ -39,6 +54,13 @@ pub fn KeyContext::new() -> Self
 pub fn KeyContext::parse(String) -> Result[Self, KeymapContextError]
 pub fn KeyContext::set(Self, String, String) -> Unit
 
+pub(all) struct Keymap {
+  bindings : Array[KeyBinding]
+}
+pub fn Keymap::add_bindings(Self, Array[KeyBinding]) -> Unit
+pub fn Keymap::bindings_for_input(Self, Array[Keystroke], Array[KeyContext]) -> (Array[BindingMatch], Bool)
+pub fn Keymap::new() -> Self
+
 #derive(Eq)
 pub(all) enum KeymapContextError {
   UnexpectedCharacter
@@ -46,7 +68,25 @@ pub(all) enum KeymapContextError {
   ExpectedClosingParenthesis
   ExpectedIdentifierOperand
 }
+pub fn KeymapContextError::from_keystroke() -> Self
 pub fn KeymapContextError::message(Self) -> String
+
+#derive(Eq)
+pub(all) struct Keystroke {
+  modifiers : KeystrokeModifiers
+  key : String
+}
+pub fn Keystroke::parse(String) -> Result[Self, KeymapContextError]
+pub fn Keystroke::parse_sequence(String) -> Result[Array[Self], KeymapContextError]
+
+#derive(Eq)
+pub(all) struct KeystrokeModifiers {
+  mut control : Bool
+  mut alt : Bool
+  mut shift : Bool
+  mut platform : Bool
+  mut function : Bool
+}
 
 // Type aliases
 
