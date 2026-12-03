@@ -37,6 +37,12 @@ class ReplayTest(unittest.TestCase):
             path = data / 'bounds-intersects.json'
             manifest = json.loads(path.read_bytes())
             manifest['cases_sha256'] = hashlib.sha256(cases.read_bytes()).hexdigest()
+            provenance_path = data / 'provenance' / 'bounds-intersects.json'
+            provenance = json.loads(provenance_path.read_bytes())
+            provenance['cases_sha256'] = manifest['cases_sha256']
+            provenance_path.write_text(json.dumps(provenance))
+            manifest['oracle']['provenance_sha256'] = hashlib.sha256(
+                provenance_path.read_bytes()).hexdigest()
             path.write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, 'empty'):
                 replay.fixture(data, 'bounds-intersects')
@@ -52,6 +58,17 @@ class ReplayTest(unittest.TestCase):
             del manifest['oracle']
             path.write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, 'manifest'):
+                replay.fixture(data, 'bounds-intersects')
+
+    def test_tampered_vendored_provenance_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'recording'
+            shutil.copytree(replay.DATA, data)
+            path = data / 'provenance' / 'bounds-intersects.json'
+            provenance = json.loads(path.read_bytes())
+            provenance['toolchain']['rustc'] = 'rustc 0.0.0 (tampered)'
+            path.write_text(json.dumps(provenance))
+            with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
     def test_pixels_requires_integral_numbers(self):

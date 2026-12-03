@@ -136,7 +136,7 @@ fn run_yami(
         )
       PointerDown(position, button) => {
         let _ = interaction.pointer_down(
-          if bounds.contains(position) {
+          if bounds.contains_pointer(position) {
             Some(20UL)
           } else {
             None
@@ -146,7 +146,7 @@ fn run_yami(
       }
       PointerUp(position, button) =>
         activated = interaction.pointer_up(
-          if bounds.contains(position) {
+          if bounds.contains_pointer(position) {
             Some(20UL)
           } else {
             None

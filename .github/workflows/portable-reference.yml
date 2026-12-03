@@ -33,7 +33,12 @@ jobs:
         run: |
           rc=0
           base=()
-          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then base=(--baseline-ref "$BASE_SHA"); fi
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+            base=(--baseline-ref "$BASE_SHA")
+          else
+            git fetch --depth=1 origin main
+            base=(--baseline-ref origin/main)
+          fi
           for family in bounds-intersects bounds-join bounds-contains pixels-to-i32; do
             python3 scripts/replay_bounds_intersects.py --target "$TARGET" --family "$family" "${base[@]}" --report "_build/reference/$TARGET-${family#bounds-}.json" || rc=1
           done

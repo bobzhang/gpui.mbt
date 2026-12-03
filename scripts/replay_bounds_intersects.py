@@ -49,30 +49,56 @@ def valid(family, value):
         coordinates(v) for v in value.values())
 
 
-def oracle(manifest, revision):
+def oracle(data, family, manifest):
     value = manifest.get('oracle')
     required = {'kind', 'zed_revision', 'gpui_features', 'toolchain', 'upstream_tests',
-                'upstream_tests_passed', 'upstream_tests_ran', 'provenance_sha256'}
+                'upstream_tests_passed', 'upstream_tests_ran', 'upstream_tests_sha256',
+                'provenance_sha256', 'oracle_lock_sha256', 'zed_lock_sha256'}
     if not isinstance(value, dict) or value.keys() != required:
         raise ValueError('recording manifest lacks a full-build oracle record')
-    if value['kind'] != 'gpui-crate' or value['zed_revision'] != revision:
-        raise ValueError('oracle is not the pinned GPUI crate build')
-    if value['upstream_tests_passed'] is not True:
-        raise ValueError('upstream GPUI tests did not pass for this recording')
-    if value['gpui_features'] != ['test-support']:
-        raise ValueError('oracle must build the pinned crate with test-support')
-    toolchain = value['toolchain']
-    if (not isinstance(toolchain, dict) or toolchain.keys() != {'rustc', 'cargo', 'host'}
+    provenance_path = data / 'provenance' / f'{family}.json'
+    if not provenance_path.is_file():
+        raise ValueError(f'{provenance_path}: oracle provenance is not vendored')
+    provenance = decode(provenance_path.read_bytes())
+    provenance_required = {'kind', 'zed_revision', 'zed_clean', 'gpui_crate', 'gpui_features',
+                           'toolchain', 'command', 'upstream_tests', 'upstream_tests_passed',
+                           'upstream_tests_ran', 'upstream_tests_failed',
+                           'upstream_tests_sha256', 'oracle_lock_sha256', 'zed_lock_sha256',
+                           'cases_sha256', 'reference_sha256'}
+    if provenance.keys() != provenance_required:
+        raise ValueError('vendored oracle provenance has an unexpected schema')
+    if hashlib.sha256(provenance_path.read_bytes()).hexdigest() != value['provenance_sha256']:
+        raise ValueError('oracle provenance digest does not match the manifest')
+    if (provenance['cases_sha256'] != manifest['cases_sha256']
+            or provenance['reference_sha256'] != manifest['reference_sha256']):
+        raise ValueError('oracle provenance does not bind this corpus')
+    if provenance['zed_clean'] is not True or provenance['gpui_crate'] != 'crates/gpui':
+        raise ValueError('oracle did not record a clean gpui crate build')
+    for key in ('kind', 'zed_revision', 'gpui_features', 'upstream_tests',
+                'upstream_tests_passed', 'upstream_tests_ran', 'upstream_tests_sha256',
+                'oracle_lock_sha256', 'zed_lock_sha256'):
+        if value[key] != provenance[key]:
+            raise ValueError(f'oracle {key} disagrees with the vendored provenance')
+    toolchain = provenance['toolchain']
+    if (not isinstance(toolchain, dict) or toolchain.keys() != {'rustc', 'cargo', 'host',
+                                                               'rustc_verbose'}
             or not all(isinstance(toolchain[k], str) and toolchain[k] for k in toolchain)
             or not toolchain['rustc'].startswith('rustc ')):
         raise ValueError('oracle toolchain record is incomplete')
-    for key in ('upstream_tests', 'provenance_sha256'):
-        if not isinstance(value[key], str) or not value[key]:
-            raise ValueError(f'oracle {key} is missing')
-    if (not isinstance(value['upstream_tests_ran'], list) or len(value['upstream_tests_ran']) != 3
+    if value['toolchain'] != {k: toolchain[k] for k in ('rustc', 'cargo', 'host')}:
+        raise ValueError('oracle toolchain disagrees with the vendored provenance')
+    if value['kind'] != 'gpui-crate' or value['zed_revision'] != manifest['source_revision']:
+        raise ValueError('oracle is not the pinned GPUI crate build')
+    if value['gpui_features'] != ['test-support'] or value['upstream_tests_passed'] is not True:
+        raise ValueError('oracle did not build the pinned crate with passing tests')
+    names = value['upstream_tests_ran']
+    if (not isinstance(names, list) or len(names) != 3
             or not all(isinstance(name, str) and name.startswith('geometry::tests::')
-                       for name in value['upstream_tests_ran'])):
+                       for name in names)):
         raise ValueError('oracle upstream test list is incomplete')
+    canonical = '\n'.join(sorted(names)) + '\n3 passed; 0 failed'
+    if value['upstream_tests_sha256'] != hashlib.sha256(canonical.encode()).hexdigest():
+        raise ValueError('oracle upstream test-outcome digest is inconsistent')
     return value
 
 
@@ -84,7 +110,7 @@ def fixture(data, family):
         raise ValueError('invalid recording manifest')
     if not re.fullmatch('[0-9a-f]{40}', manifest['source_revision']):
         raise ValueError('invalid source revision')
-    manifest['oracle'] = oracle(manifest, manifest['source_revision'])
+    manifest['oracle'] = oracle(data, family, manifest)
     cases = decode(bound(data / (family.replace('-', '_') + '_cases.json'), manifest['cases_sha256']))
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
@@ -143,7 +169,10 @@ def check_base(revision, family, cases, expected):
         return
     with tempfile.TemporaryDirectory() as tmp:
         data = Path(tmp)
-        for name in (family + '.json', family + '-reference.ndjson', family.replace('-', '_') + '_cases.json'):
+        names = (family + '.json', family + '-reference.ndjson',
+                 family.replace('-', '_') + '_cases.json', 'provenance/' + family + '.json')
+        for name in names:
+            (data / name).parent.mkdir(parents=True, exist_ok=True)
             (data / name).write_bytes(subprocess.check_output(['git', 'show', f'{revision}:{path}{name}'], cwd=ROOT))
         preserve(fixture(data, family), cases, expected)
 

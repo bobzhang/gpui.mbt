@@ -14,6 +14,9 @@ import {
 type BoundsCase
 
 #derive(@json.FromJson)
+type PixelsCase
+
+#derive(@json.FromJson)
 type PointCase
 
 // Type aliases

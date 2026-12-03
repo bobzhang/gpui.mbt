@@ -486,7 +486,8 @@
         "Pointer hit coverage stays half-open and is now shared by Button hover/arm/release and element hit testing; geometric containment remains closed.",
         "Reference observations come from the real gpui crate built from a full Zed checkout at 990565e563c9973425dac6dd72606b0d2dd9e21f with test-support and Rust 1.100.1; the recorder runs the original geometry tests before probing. This is not a Rust source or binary compatibility claim.",
         "Candidate probes run the production MoonBit methods on native, js, wasm and wasm-gc. Three of 637 discovered upstream tests are represented; this is not whole-framework compatibility.",
-        "The earlier source-slice recordings were replaced; their observations were value-identical, and the legacy snapshots remain archived in gpui-conformance."
+        "The earlier source-slice recordings were replaced; their observations were value-identical, and the legacy snapshots remain archived in gpui-conformance.",
+        "Rect::join returns Result and rejects a non-finite union, while upstream Bounds::join returns infinite bounds. No recorded probe exercises that difference; it is an intentional MoonBit-native finite-geometry deviation and is not counted as upstream PASS coverage."
       ]
     }
   ]

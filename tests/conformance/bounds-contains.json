@@ -21,6 +21,9 @@
       "geometry::tests::test_bounds_join",
       "geometry::tests::test_pixels_to_i32"
     ],
-    "provenance_sha256": "05829cf37b386f9464d2a3308f9231678dee23ddf8cac21518dcdc6f538ab1a8"
+    "upstream_tests_sha256": "040bfa3836428945a4e424b1698ba57cd35e0f81124d19d284ad89dffe5c9243",
+    "provenance_sha256": "a6005986c035f234b5150ed2aa44dd16f3bc7a08474c29238d3f3b844114b887",
+    "oracle_lock_sha256": "250e6901ae31aeee74e35f02b27f2dd704f604f5db00894dca3450cb15f722b7",
+    "zed_lock_sha256": "3471e6336cd1baa1753be8a7d611a672db27adbbb48b67063b570315714830eb"
   }
 }
