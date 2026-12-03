@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests/conformance'
-FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop', 'color-hex')
+FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop', 'color-hex', 'util-rounding')
 TARGETS = ('js', 'native', 'wasm', 'wasm-gc')
 
 
@@ -47,6 +47,8 @@ def valid(family, value):
         if value.keys() == {'live'}:
             return type(value['live']) is bool
         return value.keys() == {'count'} and type(value['count']) is int
+    if family == 'util-rounding':
+        return type(value) in (int, float) and math.isfinite(value)
     if family == 'color-hex':
         return (isinstance(value, dict) and value.keys() == {'rgba'}
                 and isinstance(value['rgba'], list) and len(value['rgba']) == 4
@@ -178,7 +180,7 @@ def oracle(data, family, manifest):
 
 def fixture(data, family):
     manifest = decode((data / f'{family}.json').read_bytes())
-    if family in ('tab-stop', 'color-hex'):
+    if family in ('tab-stop', 'color-hex', 'util-rounding'):
         required = {'source_revision', 'upstream_tests', 'cases_sha256',
                     'reference_sha256', 'oracle'}
     else:
@@ -194,7 +196,17 @@ def fixture(data, family):
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
     ids = []
-    if family == 'color-hex':
+    if family == 'util-rounding':
+        for case in cases:
+            if (case.keys() != {'id', 'upstream_test', 'op', 'value', 'scale', 'expected'}
+                    or not isinstance(case['id'], str) or not case['id']
+                    or case['op'] not in ('half', 'round', 'stroke', 'floor', 'ceil')
+                    or type(case['value']) not in (int, float)
+                    or type(case['scale']) not in (int, float)
+                    or type(case['expected']) not in (int, float)):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
+    elif family == 'color-hex':
         for case in cases:
             if (case.keys() != {'id', 'upstream_test', 'hex'}
                     or not isinstance(case['id'], str) or not case['id']
@@ -239,7 +251,10 @@ def fixture(data, family):
         row = decode(line)
         key = row.pop('id')
         field = 'i32' if family == 'pixels-to-i32' else family.removeprefix('bounds-')
-        value = row[field] if family not in ('bounds-join', 'tab-stop', 'color-hex') and row.keys() == {field} else row
+        if family == 'util-rounding':
+            value = row['value']
+        else:
+            value = row[field] if family not in ('bounds-join', 'tab-stop', 'color-hex') and row.keys() == {field} else row
         if key in expected or not valid(family, value):
             raise ValueError(f'duplicate or malformed reference: {key}')
         expected[key] = value

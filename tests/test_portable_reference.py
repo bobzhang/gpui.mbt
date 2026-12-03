@@ -60,6 +60,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'manifest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_util_rounding_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'util-rounding')
+        self.assertEqual(len(cases), 34)
+        self.assertEqual(expected['f32-1.5'], 1.0)
+        self.assertEqual(expected['stroke-0.4-1.0'], 1.0)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('util-rounding', expected, actual))
+        self.assertTrue(passed(expected))
+        for mutated in (dict(expected, **{'f32-1.5': 2.0}),
+                        dict(expected, **{'stroke-0.4-1.0': 0.0}),
+                        dict(expected, **{'ceil-2.1-1.0': True})):
+            self.assertFalse(passed(mutated))
+
     def test_color_hex_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'color-hex')
         self.assertEqual(len(cases), 6)

@@ -143,6 +143,8 @@ fn main {
     run_tab_stop(rows)
   } else if family == "color-hex" {
     run_color_hex(rows)
+  } else if family == "util-rounding" {
+    run_util_rounding(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
