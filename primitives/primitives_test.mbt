@@ -397,3 +397,30 @@ fn test_rect(
     Err(_) => fail("valid test rectangle was rejected")
   }
 }
+
+///|
+test "hex colors accept the four upstream formats and padding" {
+  let expected = [
+    ("#f09", 255, 0, 153, 255),
+    ("#f09f", 255, 0, 153, 255),
+    ("#ff0099", 255, 0, 153, 255),
+    ("#ff0099ff", 255, 0, 153, 255),
+    (" #f5f5f5ff   ", 245, 245, 245, 255),
+    ("#DeAdbEeF", 222, 173, 190, 239),
+  ]
+  for item in expected {
+    let (text, red, green, blue, alpha) = item
+    match @primitives.Color::from_hex(text) {
+      Err(_) => fail("valid hex color was rejected: \{text}")
+      Ok(color) => {
+        assert_eq(color.red(), red)
+        assert_eq(color.green(), green)
+        assert_eq(color.blue(), blue)
+        assert_eq(color.alpha(), alpha)
+      }
+    }
+  }
+  for invalid in ["", "#", "#12", "#12345", "#ggg", "ff0099a", "#f0<"] {
+    assert_true(@primitives.Color::from_hex(invalid) is Err(_))
+  }
+}
