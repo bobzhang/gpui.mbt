@@ -493,3 +493,22 @@ pub fn KeymapContextError::message(self : KeymapContextError) -> String {
     ExpectedIdentifierOperand => "operands of == must be identifiers"
   }
 }
+
+///|
+/// Find the deepest context depth at which this predicate matches.
+pub fn KeyBindingContextPredicate::depth_of(
+  self : KeyBindingContextPredicate,
+  contexts : Array[KeyContext],
+) -> Int32? {
+  let mut depth = contexts.length()
+  while depth >= 0 {
+    if eval_inner(self, contexts, 0, depth, contexts, contexts.length()) {
+      return Some(depth)
+    }
+    if depth == 0 {
+      break
+    }
+    depth = depth - 1
+  }
+  None
+}

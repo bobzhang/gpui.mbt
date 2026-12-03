@@ -11,6 +11,9 @@ import {
 
 // Types and methods
 #derive(@json.FromJson)
+type BindingSpec
+
+#derive(@json.FromJson)
 type BoundsCase
 
 #derive(@json.FromJson)
@@ -24,6 +27,9 @@ type EntityCase
 type EntityProbe
 
 #derive(@json.FromJson)
+type KeymapBindingsCase
+
+#derive(@json.FromJson)
 type KeymapCase
 
 #derive(@json.FromJson)
@@ -31,6 +37,9 @@ type PixelsCase
 
 #derive(@json.FromJson)
 type PointCase
+
+#derive(@json.FromJson)
+type QuerySpec
 
 #derive(@json.FromJson)
 type TabStopCase
