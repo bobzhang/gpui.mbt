@@ -420,7 +420,7 @@ test "hex colors accept the four upstream formats and padding" {
       }
     }
   }
-  for invalid in ["", "#", "#12", "#12345", "#ggg", "ff0099"] {
+  for invalid in ["", "#", "#12", "#12345", "#ggg", "ff0099a", "#f0<"] {
     assert_true(@primitives.Color::from_hex(invalid) is Err(_))
   }
 }

@@ -92,11 +92,10 @@ pub fn Color::from_hex(value : String) -> Result[Color, ColorParseError] {
   while end > start && value.code_unit_at(end - 1) == 32 {
     end = end - 1
   }
-  if end - start < 2 || value.code_unit_at(start) != 35 {
-    return Err(InvalidFormat)
-  }
   let digits = end - start - 1
-  if digits != 3 && digits != 4 && digits != 6 && digits != 8 {
+  if start >= end ||
+    value.code_unit_at(start) != 35 ||
+    (digits != 3 && digits != 4 && digits != 6 && digits != 8) {
     return Err(InvalidFormat)
   }
   let read = fn(offset : Int32) -> Result[Int32, ColorParseError] {
