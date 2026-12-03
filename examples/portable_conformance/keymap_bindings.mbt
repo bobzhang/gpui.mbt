@@ -4,13 +4,16 @@ struct BindingSpec {
   keystrokes : String
   action : String
   context : String?
+  meta : Int32?
 }
 
 ///|
 #derive(FromJson)
 struct QuerySpec {
-  input : String
-  contexts : Array[String]
+  op : String?
+  action : String?
+  input : String?
+  contexts : Array[String]?
 }
 
 ///|
@@ -31,18 +34,39 @@ fn run_keymap_bindings(rows : Array[Json]) -> Unit {
     for spec in c.bindings {
       match
         @keymap.KeyBinding::new(spec.keystrokes, spec.action, spec.context) {
-        Ok(binding) => keymap.add_bindings([binding])
+        Ok(binding) => {
+          let binding = match spec.meta {
+            Some(meta) => binding.with_meta(meta)
+            None => binding
+          }
+          keymap.add_bindings([binding])
+        }
         Err(_) => abort("invalid binding in \{c.id}")
       }
     }
     let query_results : Array[Json] = []
     for query in c.queries {
-      let input = match @keymap.Keystroke::parse_sequence(query.input) {
+      if query.op == Some("action") {
+        let action = match query.action {
+          Some(action) => action
+          None => abort("action query without an action")
+        }
+        let texts = keymap
+          .bindings_for_action(action)
+          .map(fn(binding) { Json::string(binding.keystrokes_text()) })
+        query_results.push(Json::object({ "keystrokes": Json::array(texts) }))
+        continue
+      }
+      let input_text = match query.input {
+        Some(input) => input
+        None => abort("resolve query without an input")
+      }
+      let input = match @keymap.Keystroke::parse_sequence(input_text) {
         Ok(input) => input
         Err(_) => abort("invalid keystrokes in \{c.id}")
       }
       let contexts : Array[@keymap.KeyContext] = []
-      for text in query.contexts {
+      for text in query.contexts.unwrap_or([]) {
         match @keymap.KeyContext::parse(text) {
           Ok(context) => contexts.push(context)
           Err(_) => abort("invalid context in \{c.id}")

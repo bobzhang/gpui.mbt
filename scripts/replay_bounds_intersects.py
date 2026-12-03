@@ -53,10 +53,14 @@ def valid(family, value):
         return isinstance(value, (str, bool))
     if family == 'keymap-bindings':
         return (isinstance(value, list) and all(
-            isinstance(item, dict) and item.keys() == {'actions', 'pending'}
-            and isinstance(item['actions'], list)
-            and all(isinstance(action, str) for action in item['actions'])
-            and type(item['pending']) is bool
+            isinstance(item, dict) and (
+                (item.keys() == {'actions', 'pending'}
+                 and isinstance(item['actions'], list)
+                 and all(isinstance(action, str) for action in item['actions'])
+                 and type(item['pending']) is bool)
+                or (item.keys() == {'keystrokes'}
+                    and isinstance(item['keystrokes'], list)
+                    and all(isinstance(keys, str) for keys in item['keystrokes'])))
             for item in value))
     if family == 'color-hex':
         return (isinstance(value, dict) and value.keys() == {'rgba'}
