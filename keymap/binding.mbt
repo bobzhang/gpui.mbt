@@ -116,12 +116,35 @@ pub fn Keystroke::parse(
 }
 
 ///|
+/// Canonical text for one keystroke.
+pub fn Keystroke::unparse(self : Keystroke) -> String {
+  let mut text = ""
+  if self.modifiers.control {
+    text = text + "ctrl-"
+  }
+  if self.modifiers.alt {
+    text = text + "alt-"
+  }
+  if self.modifiers.shift {
+    text = text + "shift-"
+  }
+  if self.modifiers.platform {
+    text = text + "cmd-"
+  }
+  if self.modifiers.function {
+    text = text + "fn-"
+  }
+  text + self.key
+}
+
+///|
 /// One key binding: a keystroke sequence, an action name, and an optional
 /// context predicate. `"NoAction"` represents a disabled binding.
 pub(all) struct KeyBinding {
   keystrokes : Array[Keystroke]
   action : String
   predicate : KeyBindingContextPredicate?
+  meta : Int32?
 }
 
 ///|
@@ -142,12 +165,101 @@ pub fn KeyBinding::new(
       }
     None => None
   }
-  Ok({ keystrokes: parsed, action, predicate, })
+  Ok({ keystrokes: parsed, action, predicate, meta: None, })
 }
 
 ///|
 pub fn KeyBinding::is_no_action(self : KeyBinding) -> Bool {
   self.action == "NoAction"
+}
+
+///|
+/// An unbind disables one named action in its context.
+pub fn KeyBinding::is_unbind(self : KeyBinding) -> Bool {
+  self.action.has_prefix("Unbind(") && self.action.has_suffix(")")
+}
+
+///|
+pub fn KeyBinding::unbind_target(self : KeyBinding) -> String {
+  let prefix = 7
+  self.action.exact_view(start=prefix, end=self.action.length() - 1).to_owned()
+}
+
+///|
+/// Text form of the binding's keystrokes, suitable for comparison with upstream.
+pub fn KeyBinding::keystrokes_text(self : KeyBinding) -> String {
+  let mut text = ""
+  for i, keystroke in self.keystrokes {
+    if i > 0 {
+      text = text + " "
+    }
+    text = text + keystroke.unparse()
+  }
+  text
+}
+
+///|
+pub fn Keymap::bindings_for_action(
+  self : Keymap,
+  action : String,
+) -> Array[KeyBinding] {
+  let result : Array[KeyBinding] = []
+  for ix in 0..<self.bindings.length() {
+    let binding = self.bindings[ix]
+    if binding.action != action {
+      continue
+    }
+    let mut disabled = false
+    for disabled_ix in 0..<self.bindings.length() {
+      if disabled_ix <= ix {
+        continue
+      }
+      let candidate = self.bindings[disabled_ix]
+      if !same_keystrokes(candidate.keystrokes, binding.keystrokes) {
+        continue
+      }
+      let context_matches = match candidate.predicate {
+        None => true
+        Some(disabled_predicate) =>
+          match binding.predicate {
+            None => false
+            Some(predicate) => disabled_predicate.is_superset(predicate)
+          }
+      }
+      if !context_matches {
+        continue
+      }
+      if candidate.is_no_action() ||
+        (candidate.is_unbind() && candidate.unbind_target() == binding.action) {
+        disabled = true
+        break
+      }
+    }
+    if !disabled {
+      result.push(binding)
+    }
+  }
+  result
+}
+
+///|
+/// Mark a binding as coming from a named source. Smaller values are stronger:
+/// user bindings are `0`, defaults are larger.
+pub fn KeyBinding::with_meta(self : KeyBinding, meta : Int32) -> KeyBinding {
+  {
+    keystrokes: self.keystrokes,
+    action: self.action,
+    predicate: self.predicate,
+    meta: Some(meta),
+  }
+}
+
+///|
+pub fn KeyBinding::meta_of(self : KeyBinding) -> Int32 {
+  match self.meta {
+    Some(meta) => meta
+    None => 0
+  }
 }
 
 ///|
@@ -251,17 +363,44 @@ pub fn Keymap::bindings_for_input(
     }
   })
   let results : Array[BindingMatch] = []
-  let mut no_action = false
+  let unbound : Array[KeyBinding] = []
+  let mut no_action_meta : Int32? = None
   let mut first_binding_index : Int32? = None
   for entry in matched {
     let binding = entry.2
-    if binding.is_no_action() {
-      no_action = true
-    } else if !no_action {
-      if first_binding_index == None {
-        first_binding_index = Some(entry.1)
+    if binding.is_unbind() {
+      unbound.push(binding)
+      continue
+    }
+    let mut blocked = false
+    for disabled in unbound {
+      if disabled.unbind_target() == binding.action &&
+        same_keystrokes(disabled.keystrokes, binding.keystrokes) {
+        blocked = true
       }
-      results.push({ action: binding.action, depth: entry.0, })
+    }
+    if blocked {
+      continue
+    }
+    if binding.is_no_action() {
+      let meta = binding.meta_of()
+      no_action_meta = Some(
+        match no_action_meta {
+          Some(existing) => if meta < existing { meta } else { existing }
+          None => meta
+        },
+      )
+    } else {
+      let suppressed = match no_action_meta {
+        Some(meta) => binding.meta_of() >= meta
+        None => false
+      }
+      if !suppressed {
+        if first_binding_index == None {
+          first_binding_index = Some(entry.1)
+        }
+        results.push({ action: binding.action, depth: entry.0, })
+      }
     }
   }
   let pending_sequences : Array[Array[Keystroke]] = []

@@ -130,3 +130,80 @@ test "keymap multi-keystroke bindings report pending input" {
   )
   assert_true(pending_after)
 }
+
+///|
+test "source precedence lets stronger sources survive weaker disables" {
+  let keymap = Keymap::new()
+  keymap.add_bindings([
+    binding_("ctrl-x", "ActionAlpha", Some("editor")).with_meta(3),
+    binding_("ctrl-x", "NoAction", Some("editor")).with_meta(2),
+    binding_("ctrl-x", "ActionGamma", Some("editor")).with_meta(1),
+  ])
+  assert_eq(actions(keymap, "ctrl-x", ["editor"]), ["ActionGamma"])
+  let user_disabled = Keymap::new()
+  user_disabled.add_bindings([
+    binding_("ctrl-x", "ActionAlpha", Some("editor")).with_meta(3),
+    binding_("ctrl-x", "ActionGamma", Some("editor")).with_meta(1),
+    binding_("ctrl-x", "NoAction", Some("editor")).with_meta(0),
+  ])
+  assert_eq(actions(user_disabled, "ctrl-x", ["editor"]), [])
+  let shallow_user = Keymap::new()
+  shallow_user.add_bindings([
+    binding_("ctrl-x", "NoAction", Some("editor")).with_meta(2),
+    binding_("ctrl-x", "ActionBeta", Some("workspace")).with_meta(0),
+  ])
+  assert_eq(actions(shallow_user, "ctrl-x", ["workspace", "editor"]), [
+    "ActionBeta",
+  ])
+}
+
+///|
+test "bindings_for_action hides bindings disabled by later actions" {
+  let keymap = Keymap::new()
+  keymap.add_bindings([
+    binding_("ctrl-a", "ActionAlpha", Some("pane")),
+    binding_("ctrl-b", "ActionBeta", Some("editor && mode == full")),
+    binding_("ctrl-c", "ActionGamma", Some("workspace")),
+    binding_("ctrl-a", "NoAction", Some("pane && active")),
+    binding_("ctrl-b", "NoAction", Some("editor")),
+  ])
+  let texts = fn(action) {
+    keymap
+    .bindings_for_action(action)
+    .map(fn(binding) { binding.keystrokes_text() })
+  }
+  assert_eq(texts("ActionAlpha"), ["ctrl-a"])
+  assert_eq(texts("ActionBeta"), [])
+  assert_eq(texts("ActionGamma"), ["ctrl-c"])
+}
+
+///|
+test "targeted unbind applies at the resolved context" {
+  let keymap = Keymap::new()
+  keymap.add_bindings([
+    binding_("tab", "ActionAlpha", Some("Editor")),
+    binding_("tab", "ActionBeta", Some("Editor && showing_completions")),
+    binding_("tab", "Unbind(ActionAlpha)", Some("Editor && edit_prediction")),
+  ])
+  let editor = [context_("Editor showing_completions edit_prediction")]
+  let (matches, _) = keymap.bindings_for_input(strokes("tab"), editor)
+  assert_eq(matches.map(fn(m) { m.action }), ["ActionBeta"])
+}
+
+///|
+test "bindings_for_action keeps narrower and removes broader unbind targets" {
+  let narrower = Keymap::new()
+  narrower.add_bindings([
+    binding_("tab", "ActionAlpha", Some("Editor")),
+    binding_("tab", "Unbind(ActionAlpha)", Some("Editor && edit_prediction")),
+    binding_("tab", "ActionBeta", Some("Editor && showing_completions")),
+  ])
+  assert_eq(narrower.bindings_for_action("ActionAlpha").length(), 1)
+  assert_eq(narrower.bindings_for_action("ActionBeta").length(), 1)
+  let broader = Keymap::new()
+  broader.add_bindings([
+    binding_("tab", "ActionAlpha", Some("Editor && edit_prediction")),
+    binding_("tab", "Unbind(ActionAlpha)", Some("Editor")),
+  ])
+  assert_eq(broader.bindings_for_action("ActionAlpha").length(), 0)
+}
