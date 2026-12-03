@@ -2,5 +2,25 @@
   "source_revision": "990565e563c9973425dac6dd72606b0d2dd9e21f",
   "upstream_test": "test:crates/gpui/src/geometry.rs::test_bounds_join",
   "cases_sha256": "ab32f6f223ddfc7f1230ac395c245ec12a09217795d35d76b3b28426f53e7b08",
-  "reference_sha256": "94d48184039d963b92a57b126c593e6646e9a2183595a547bf558963c57b791f"
+  "reference_sha256": "53e6661535692532dc60a31122b9e94afb094e5e0a8158d6794dcbe0c52f5437",
+  "oracle": {
+    "kind": "gpui-crate",
+    "zed_revision": "990565e563c9973425dac6dd72606b0d2dd9e21f",
+    "gpui_features": [
+      "test-support"
+    ],
+    "toolchain": {
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "host": "aarch64-apple-darwin"
+    },
+    "upstream_tests": "cargo test -p gpui --lib --locked -- geometry::tests::",
+    "upstream_tests_passed": true,
+    "upstream_tests_ran": [
+      "geometry::tests::test_bounds_intersects",
+      "geometry::tests::test_bounds_join",
+      "geometry::tests::test_pixels_to_i32"
+    ],
+    "provenance_sha256": "eea449e39a57be0d8d0dff9578ae4c7b8c764fd54b01084c198870b841b62c03"
+  }
 }

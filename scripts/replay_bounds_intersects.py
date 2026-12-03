@@ -49,13 +49,42 @@ def valid(family, value):
         coordinates(v) for v in value.values())
 
 
+def oracle(manifest, revision):
+    value = manifest.get('oracle')
+    required = {'kind', 'zed_revision', 'gpui_features', 'toolchain', 'upstream_tests',
+                'upstream_tests_passed', 'upstream_tests_ran', 'provenance_sha256'}
+    if not isinstance(value, dict) or value.keys() != required:
+        raise ValueError('recording manifest lacks a full-build oracle record')
+    if value['kind'] != 'gpui-crate' or value['zed_revision'] != revision:
+        raise ValueError('oracle is not the pinned GPUI crate build')
+    if value['upstream_tests_passed'] is not True:
+        raise ValueError('upstream GPUI tests did not pass for this recording')
+    if value['gpui_features'] != ['test-support']:
+        raise ValueError('oracle must build the pinned crate with test-support')
+    toolchain = value['toolchain']
+    if (not isinstance(toolchain, dict) or toolchain.keys() != {'rustc', 'cargo', 'host'}
+            or not all(isinstance(toolchain[k], str) and toolchain[k] for k in toolchain)
+            or not toolchain['rustc'].startswith('rustc ')):
+        raise ValueError('oracle toolchain record is incomplete')
+    for key in ('upstream_tests', 'provenance_sha256'):
+        if not isinstance(value[key], str) or not value[key]:
+            raise ValueError(f'oracle {key} is missing')
+    if (not isinstance(value['upstream_tests_ran'], list) or len(value['upstream_tests_ran']) != 3
+            or not all(isinstance(name, str) and name.startswith('geometry::tests::')
+                       for name in value['upstream_tests_ran'])):
+        raise ValueError('oracle upstream test list is incomplete')
+    return value
+
+
 def fixture(data, family):
     manifest = decode((data / f'{family}.json').read_bytes())
     attribution = 'upstream_symbol' if family == 'bounds-contains' else 'upstream_test'
-    if manifest.keys() != {'source_revision', attribution, 'cases_sha256', 'reference_sha256'}:
+    if manifest.keys() != {'source_revision', attribution, 'cases_sha256',
+                           'reference_sha256', 'oracle'}:
         raise ValueError('invalid recording manifest')
     if not re.fullmatch('[0-9a-f]{40}', manifest['source_revision']):
         raise ValueError('invalid source revision')
+    manifest['oracle'] = oracle(manifest, manifest['source_revision'])
     cases = decode(bound(data / (family.replace('-', '_') + '_cases.json'), manifest['cases_sha256']))
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')

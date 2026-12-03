@@ -41,6 +41,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'empty'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_recording_requires_full_build_oracle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'recording'
+            shutil.copytree(replay.DATA, data)
+            path = data / 'bounds-intersects.json'
+            manifest = json.loads(path.read_bytes())
+            self.assertEqual(manifest['oracle']['kind'], 'gpui-crate')
+            self.assertTrue(manifest['oracle']['toolchain']['rustc'].startswith('rustc '))
+            del manifest['oracle']
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, 'manifest'):
+                replay.fixture(data, 'bounds-intersects')
+
     def test_pixels_requires_integral_numbers(self):
         _, cases, expected = replay.fixture(replay.DATA, 'pixels-to-i32')
         self.assertEqual(len(cases), 7)
