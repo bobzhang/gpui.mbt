@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests/conformance'
-FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop', 'color-hex', 'util-rounding')
+FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop', 'color-hex', 'util-rounding', 'keymap-context')
 TARGETS = ('js', 'native', 'wasm', 'wasm-gc')
 
 
@@ -49,6 +49,8 @@ def valid(family, value):
         return value.keys() == {'count'} and type(value['count']) is int
     if family == 'util-rounding':
         return type(value) in (int, float) and math.isfinite(value)
+    if family == 'keymap-context':
+        return isinstance(value, (str, bool))
     if family == 'color-hex':
         return (isinstance(value, dict) and value.keys() == {'rgba'}
                 and isinstance(value['rgba'], list) and len(value['rgba']) == 4
@@ -180,7 +182,7 @@ def oracle(data, family, manifest):
 
 def fixture(data, family):
     manifest = decode((data / f'{family}.json').read_bytes())
-    if family in ('tab-stop', 'color-hex', 'util-rounding'):
+    if family in ('tab-stop', 'color-hex', 'util-rounding', 'keymap-context'):
         required = {'source_revision', 'upstream_tests', 'cases_sha256',
                     'reference_sha256', 'oracle'}
     else:
@@ -196,7 +198,15 @@ def fixture(data, family):
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
     ids = []
-    if family == 'util-rounding':
+    if family == 'keymap-context':
+        for case in cases:
+            if (not case.keys() >= {'id', 'upstream_test', 'op', 'expected'}
+                    or not isinstance(case['id'], str) or not case['id']
+                    or case['op'] not in ('parse_predicate', 'parse_context', 'eval', 'superset')
+                    or not isinstance(case['expected'], (str, bool))):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
+    elif family == 'util-rounding':
         for case in cases:
             if (case.keys() != {'id', 'upstream_test', 'op', 'value', 'scale', 'expected'}
                     or not isinstance(case['id'], str) or not case['id']
@@ -251,7 +261,7 @@ def fixture(data, family):
         row = decode(line)
         key = row.pop('id')
         field = 'i32' if family == 'pixels-to-i32' else family.removeprefix('bounds-')
-        if family == 'util-rounding':
+        if family == 'util-rounding' or family == 'keymap-context':
             value = row['value']
         else:
             value = row[field] if family not in ('bounds-join', 'tab-stop', 'color-hex') and row.keys() == {field} else row

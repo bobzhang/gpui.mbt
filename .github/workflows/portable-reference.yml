@@ -39,7 +39,7 @@ jobs:
             git fetch --depth=1 origin main
             base=(--baseline-ref origin/main)
           fi
-          for family in bounds-intersects bounds-join bounds-contains pixels-to-i32 app-entity tab-stop color-hex util-rounding; do
+          for family in bounds-intersects bounds-join bounds-contains pixels-to-i32 app-entity tab-stop color-hex util-rounding keymap-context; do
             python3 scripts/replay_bounds_intersects.py --target "$TARGET" --family "$family" "${base[@]}" --report "_build/reference/$TARGET-${family#bounds-}.json" || rc=1
           done
           exit "$rc"
