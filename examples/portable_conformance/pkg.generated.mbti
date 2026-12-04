@@ -36,6 +36,9 @@ type EntityCase
 type EntityProbe
 
 #derive(@json.FromJson)
+type KeyDispatchCase
+
+#derive(@json.FromJson)
 type KeymapBindingsCase
 
 #derive(@json.FromJson)
