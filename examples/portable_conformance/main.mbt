@@ -177,6 +177,8 @@ fn main {
     run_bounds_tree(rows)
   } else if family == "debug-overlay" {
     run_debug_overlay(rows)
+  } else if family == "entity-map" {
+    run_entity_map(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
