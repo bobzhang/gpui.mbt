@@ -17,6 +17,39 @@ pub(all) struct ContextEntry {
   value : String?
 }
 
+pub struct DispatchNode {
+  mut context : KeyContext?
+  parent : Int32?
+}
+
+#derive(Eq)
+pub(all) struct DispatchNodeId {
+  value : Int32
+}
+
+pub struct DispatchResult {
+  pending : Array[Keystroke]
+  pending_has_binding : Bool
+  bindings : Array[BindingMatch]
+}
+pub fn DispatchResult::bindings(Self) -> Array[BindingMatch]
+pub fn DispatchResult::pending(Self) -> Array[Keystroke]
+pub fn DispatchResult::pending_has_binding(Self) -> Bool
+
+pub struct DispatchTree {
+  nodes : Array[DispatchNode]
+  node_stack : Array[Int32]
+  keymap : Keymap
+}
+pub fn DispatchTree::bindings_for_action(Self, String, Array[KeyContext]) -> Array[KeyBinding]
+pub fn DispatchTree::dispatch_key(Self, Array[Keystroke], Keystroke, Array[Int32]) -> DispatchResult
+pub fn DispatchTree::dispatch_path(Self, DispatchNodeId) -> Array[Int32]
+pub fn DispatchTree::highest_precedence_binding_for_action(Self, String, Array[KeyContext]) -> KeyBinding?
+pub fn DispatchTree::new(Keymap) -> Self
+pub fn DispatchTree::pop_node(Self) -> Unit
+pub fn DispatchTree::push_node(Self) -> DispatchNodeId
+pub fn DispatchTree::set_key_context(Self, KeyContext) -> Unit
+
 pub(all) struct KeyBinding {
   keystrokes : Array[Keystroke]
   action : String
