@@ -19,8 +19,8 @@ test "highlight style blends and overrides" {
     Some(0.0),
   )
   let blended = style_b.highlight(style_d)
-  assert_eq(blended.font_weight, Some(800.0))
-  assert_eq(blended.font_style, Some(HighlightOblique))
+  assert_true(blended.font_weight == Some(800.0))
+  assert_true(blended.font_style == Some(HighlightOblique))
   match blended.color {
     Some(color) => {
       assert_true((color.h - 0.738095).abs() < 0.000001)
