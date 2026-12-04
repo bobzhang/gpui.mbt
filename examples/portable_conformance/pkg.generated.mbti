@@ -45,6 +45,9 @@ type ElementSpec
 #derive(@json.FromJson)
 type EntityCase
 
+#derive(@json.FromJson)
+type EntityMapCase
+
 type EntityProbe
 
 #derive(@json.FromJson)

@@ -110,6 +110,13 @@ pub(all) enum EntityEventKind {
   Released
 }
 
+pub struct EntityHandle {
+  // private fields
+}
+pub fn EntityHandle::downgrade(Self) -> WeakEntityHandle
+pub fn EntityHandle::id(Self) -> MapEntityId
+pub fn EntityHandle::release(Self) -> Bool
+
 #derive(Eq)
 pub struct EntityId {
   // private fields
@@ -118,6 +125,36 @@ pub fn EntityId::app_id(Self) -> AppId
 pub fn EntityId::equal(Self, Self) -> Bool
 pub fn EntityId::not_equal(Self, Self) -> Bool
 pub fn EntityId::value(Self) -> UInt64
+
+pub struct EntityMap {
+  // private fields
+}
+pub fn EntityMap::clear_accessed(Self) -> Unit
+pub fn EntityMap::extend_accessed(Self, Array[Int64]) -> Unit
+pub fn EntityMap::has_new_leaks(Self, LeakSnapshot) -> Bool
+pub fn EntityMap::insert(Self, EntitySlot, Int64) -> EntityHandle
+pub fn EntityMap::leak_detector_snapshot(Self) -> LeakSnapshot
+pub fn EntityMap::new() -> Self
+pub fn EntityMap::pop_access_scope(Self) -> Array[Int64]
+pub fn EntityMap::push_access_scope(Self) -> Unit
+pub fn EntityMap::read(Self, EntityHandle) -> Int64?
+pub fn EntityMap::reserve(Self) -> EntitySlot
+pub fn EntityMap::take_accessed(Self) -> Array[Int64]
+pub fn EntityMap::take_dropped(Self) -> Array[(Int32, Int64)]
+
+pub struct EntitySlot {
+  index : Int32
+}
+
+pub struct LeakSnapshot {
+  // private fields
+}
+
+#derive(Eq)
+pub(all) struct MapEntityId {
+  value : Int64
+}
+pub fn MapEntityId::value(Self) -> Int64
 
 pub struct SingleSubscriberSet[T] {
   // private fields
@@ -180,6 +217,11 @@ pub(all) enum TaskStatus {
   Cancelled
   Failed
 }
+
+pub struct WeakEntityHandle {
+  // private fields
+}
+pub fn WeakEntityHandle::upgrade(Self) -> EntityHandle?
 
 // Type aliases
 pub type TaskCallback = (TaskContext) -> Result[Unit, @diagnostics.FrameworkError]
