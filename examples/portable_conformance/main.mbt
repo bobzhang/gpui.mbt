@@ -189,6 +189,8 @@ fn main {
     run_observers(rows)
   } else if family == "priority-queue" {
     run_priority_queue(rows)
+  } else if family == "hang-incidents" {
+    run_hang_incidents(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
