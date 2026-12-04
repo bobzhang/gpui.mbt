@@ -550,12 +550,19 @@ def compare(family, expected, actual):
             for key in dict.fromkeys([*expected, *actual])]
 
 
+def normalize_case(case):
+    normalized = dict(case)
+    normalized.setdefault('op', 'solid')
+    return normalized
+
+
 def preserve(previous, cases, expected):
     _, old_cases, old_expected = previous
     current = {case['id']: case for case in cases}
     for old in old_cases:
         key = old['id']
-        if current.get(key) != old or expected.get(key) != old_expected[key]:
+        if (normalize_case(current.get(key, {})) != normalize_case(old)
+                or expected.get(key) != old_expected[key]):
             raise ValueError(f'prior passing case removed or changed: {key}')
 
 
