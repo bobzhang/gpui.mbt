@@ -173,6 +173,8 @@ fn main {
     run_a11y_tree(rows)
   } else if family == "arena" {
     run_arena(rows)
+  } else if family == "bounds-tree" {
+    run_bounds_tree(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
