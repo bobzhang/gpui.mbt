@@ -183,6 +183,8 @@ fn main {
     run_platform_atlas(rows)
   } else if family == "profiler-window" {
     run_profiler_window(rows)
+  } else if family == "gestures" {
+    run_gestures(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
