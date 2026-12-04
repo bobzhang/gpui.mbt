@@ -1,11 +1,40 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "f4ah6o/gpui/diagnostics"
 
+import {
+  "moonbitlang/core/ref",
+}
+
 // Values
+pub const MAX_OVERLAY_SAMPLES : Int32 = 1000
+
+pub fn overlay_glyph_available(Char) -> Bool
 
 // Errors
 
 // Types and methods
+pub struct DebugFrameOverlay {
+  mode : @ref.Ref[DebugOverlayMode]
+  durations : Array[Double]
+  total_frame_count : @ref.Ref[Int64]
+}
+pub fn DebugFrameOverlay::is_enabled(Self) -> Bool
+pub fn DebugFrameOverlay::lines(Self) -> Array[String]
+pub fn DebugFrameOverlay::mode(Self) -> DebugOverlayMode
+pub fn DebugFrameOverlay::new() -> Self
+pub fn DebugFrameOverlay::record_frame(Self, Double) -> Unit
+pub fn DebugFrameOverlay::reset_stats(Self) -> Unit
+pub fn DebugFrameOverlay::set_mode(Self, DebugOverlayMode) -> Unit
+pub fn DebugFrameOverlay::set_total_frame_count(Self, Int64) -> Unit
+pub fn DebugFrameOverlay::total_frame_count(Self) -> Int64
+
+#derive(Eq)
+pub(all) enum DebugOverlayMode {
+  Hidden
+  Minimal
+  Full
+}
+
 pub struct Diagnostic {
   // private fields
 }

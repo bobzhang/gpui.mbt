@@ -37,6 +37,9 @@ type ColorCase
 type Counter
 
 #derive(@json.FromJson)
+type DebugOverlayCase
+
+#derive(@json.FromJson)
 type ElementSpec
 
 #derive(@json.FromJson)
