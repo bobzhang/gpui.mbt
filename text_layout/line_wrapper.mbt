@@ -198,6 +198,7 @@ priv struct WrapCandidate {
   char : Char?
   element_width : Double?
   starts_after_break : Bool
+  is_grapheme_boundary : Bool
 }
 
 ///|
@@ -205,6 +206,18 @@ fn candidates(fragments : Array[LineFragment]) -> Array[WrapCandidate] {
   let result : Array[WrapCandidate] = []
   let mut offset = 0
   let mut previous_break = true
+  let cluster_starts : Map[Int32, Unit] = Map([])
+  for
+    (cluster_offset, _) in graphemes(
+      fragments.fold(init="", fn(acc, fragment) {
+        match fragment {
+          Text(text) => acc + text
+          Element(_, len_utf8) => acc + "a".repeat(len_utf8)
+        }
+      }),
+    ) {
+    cluster_starts[cluster_offset] = ()
+  }
   for fragment in fragments {
     match fragment {
       Text(text) =>
@@ -216,6 +229,7 @@ fn candidates(fragments : Array[LineFragment]) -> Array[WrapCandidate] {
             element_width: None,
             starts_after_break: previous_break &&
             !is_closing_punctuation(ch.to_int()),
+            is_grapheme_boundary: cluster_starts.contains(offset),
           })
           previous_break = is_break_after(ch.to_int())
           offset = offset + len
@@ -226,6 +240,7 @@ fn candidates(fragments : Array[LineFragment]) -> Array[WrapCandidate] {
           char: None,
           element_width: Some(width),
           starts_after_break: previous_break,
+          is_grapheme_boundary: cluster_starts.contains(offset),
         })
         previous_break = false
         offset = offset + len_utf8
@@ -257,9 +272,13 @@ pub fn LineWrapper::wrap_line(
   let mut width_before_grapheme = 0.0
   for candidate in all {
     let ix = candidate.offset
-    grapheme_index = ix
-    width_before_grapheme = width
-    if candidate.starts_after_break && first_non_whitespace_ix != None {
+    if candidate.is_grapheme_boundary {
+      grapheme_index = ix
+      width_before_grapheme = width
+    }
+    if candidate.starts_after_break &&
+      candidate.is_grapheme_boundary &&
+      first_non_whitespace_ix != None {
       last_candidate_ix = ix
       last_candidate_width = width
     }
@@ -381,13 +400,110 @@ pub fn TextRun::new(len : Int32, style : Int32) -> TextRun {
 }
 
 ///|
+fn is_combining(code : Int32) -> Bool {
+  (code >= 0x0300 && code <= 0x036F) ||
+  (code >= 0x0483 && code <= 0x0489) ||
+  (code >= 0x0591 && code <= 0x05BD) ||
+  (code >= 0x0610 && code <= 0x061A) ||
+  (code >= 0x064B && code <= 0x065F) ||
+  (code >= 0x0670 && code == 0x0670) ||
+  (code >= 0x06D6 && code <= 0x06DC) ||
+  (code >= 0x0900 && code <= 0x0903) ||
+  (code >= 0x093A && code <= 0x094F) ||
+  (code >= 0x0951 && code <= 0x0957) ||
+  (code >= 0x0962 && code <= 0x0963) ||
+  (code >= 0x1AB0 && code <= 0x1AFF) ||
+  (code >= 0x1DC0 && code <= 0x1DFF) ||
+  (code >= 0x20D0 && code <= 0x20FF) ||
+  (code >= 0x302A && code <= 0x302F) ||
+  (code >= 0x3099 && code <= 0x309A) ||
+  (code >= 0xFE20 && code <= 0xFE2F)
+}
+
+///|
+fn is_grapheme_extend(code : Int32) -> Bool {
+  is_combining(code) ||
+  (code >= 0xFE00 && code <= 0xFE0F) ||
+  (code >= 0xE0100 && code <= 0xE01EF) ||
+  (code >= 0x1F3FB && code <= 0x1F3FF)
+}
+
+///|
+fn is_prepend(code : Int32) -> Bool {
+  (code >= 0x0600 && code <= 0x0605) ||
+  code == 0x06DD ||
+  code == 0x070F ||
+  code == 0x08E2 ||
+  code == 0x110BD ||
+  code == 0x110CD
+}
+
+///|
+fn is_regional_indicator(code : Int32) -> Bool {
+  code >= 0x1F1E6 && code <= 0x1F1FF
+}
+
+///|
+/// Grapheme cluster boundaries for the scripts exercised by the upstream
+/// wrapper tests: base characters with combining marks and emoji modifiers,
+/// ZWJ sequences, regional-indicator pairs, and CRLF.
 fn graphemes(text : String) -> Array[(Int32, Int32)] {
-  let result : Array[(Int32, Int32)] = []
+  let chars : Array[(Int32, Int32, Int32)] = []
   let mut offset = 0
   for ch in text {
     let len = utf8_len(ch)
-    result.push((offset, len))
+    chars.push((offset, len, ch.to_int()))
     offset = offset + len
+  }
+  let result : Array[(Int32, Int32)] = []
+  let mut index = 0
+  while index < chars.length() {
+    let (start_offset, _, start_code) = chars[index]
+    let mut end = index + 1
+    let mut end_offset = start_offset + chars[index].1
+    let mut regional_count = if is_regional_indicator(start_code) {
+      1
+    } else {
+      0
+    }
+    while end < chars.length() {
+      let next_code = chars[end].2
+      let previous_code = chars[end - 1].2
+      if previous_code == 0x0D && next_code == 0x0A {
+        end_offset = chars[end].0 + chars[end].1
+        end = end + 1
+        continue
+      }
+      if is_grapheme_extend(next_code) {
+        end_offset = chars[end].0 + chars[end].1
+        end = end + 1
+        continue
+      }
+      if previous_code == 0x200D {
+        end_offset = chars[end].0 + chars[end].1
+        end = end + 1
+        continue
+      }
+      if next_code == 0x200D {
+        end_offset = chars[end].0 + chars[end].1
+        end = end + 1
+        continue
+      }
+      if is_prepend(start_code) && end == index + 1 {
+        end_offset = chars[end].0 + chars[end].1
+        end = end + 1
+        continue
+      }
+      if is_regional_indicator(next_code) && regional_count == 1 {
+        end_offset = chars[end].0 + chars[end].1
+        regional_count = 2
+        end = end + 1
+        continue
+      }
+      break
+    }
+    result.push((start_offset, end_offset - start_offset))
+    index = end
   }
   result
 }
@@ -668,15 +784,15 @@ pub fn LineWrapper::truncate_wrapped_line(
     let code = first_code(text, offset, len)
     let is_break = previous_break && !is_closing_punctuation(code)
     previous_break = is_break_after(code)
-    if code == 10 {
+    if code == 10 || (code == 13 && len == 2) {
       if line >= max_lines - 1 &&
         !byte_slice(text, offset + len, byte_length(text)).trim().is_empty() {
         let truncated = trim_truncation_end(byte_slice(text, 0, truncate_ix))
         let result = truncated + truncation_affix
         let adjusted = truncate_runs(
           runs,
-          truncated.length(),
-          text.length(),
+          byte_length(truncated),
+          byte_length(text),
           truncation_affix,
           End,
         )
@@ -761,8 +877,8 @@ pub fn LineWrapper::truncate_wrapped_line(
       let result = truncated + truncation_affix
       let adjusted = truncate_runs(
         runs,
-        truncated.length(),
-        text.length(),
+        byte_length(truncated),
+        byte_length(text),
         truncation_affix,
         End,
       )

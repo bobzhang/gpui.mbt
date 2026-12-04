@@ -26,6 +26,27 @@ struct WrapCase {
   from : String?
   max_lines : Int32?
   check_wrap : Bool?
+  widths : String?
+}
+
+///|
+fn utf8_byte_length(text : String) -> Int32 {
+  let mut length = 0
+  for ch in text {
+    if !ch.is_bmp() {
+      length = length + 4
+    } else {
+      let code = ch.to_int()
+      if code < 0x80 {
+        length = length + 1
+      } else if code < 0x800 {
+        length = length + 2
+      } else {
+        length = length + 3
+      }
+    }
+  }
+  length
 }
 
 ///|
@@ -34,8 +55,11 @@ fn run_line_wrapper(rows : Array[Json]) -> Unit {
   for row in rows {
     let c : WrapCase = try! @json.from_json(row)
     guard !results.contains(c.id) else { abort("duplicate case id: \{c.id}") }
+    let unit_widths = c.widths == Some("unit")
     let wrapper = @text_layout.LineWrapper::with_char_width(fn(ch) {
-      if ch.is_bmp() {
+      if unit_widths {
+        1.0
+      } else if ch.is_bmp() {
         9.6
       } else {
         19.2
@@ -82,6 +106,60 @@ fn run_line_wrapper(rows : Array[Json]) -> Unit {
             })
           }),
         )
+      }
+      "truncate_sum" => {
+        let from = match c.from.unwrap() {
+          "start" => @text_layout.TruncateFrom::Start
+          "end" => @text_layout.TruncateFrom::End
+          "middle" => @text_layout.TruncateFrom::Middle
+          _ => abort("unsupported direction in \{c.id}")
+        }
+        let runs = c.runs
+          .unwrap()
+          .map(fn(len) { @text_layout.TextRun::new(len, 0) })
+        let (text, adjusted) = wrapper.truncate_line(
+          c.text.unwrap(),
+          c.width,
+          c.affix.unwrap(),
+          runs,
+          from,
+        )
+        let run_sum = adjusted.fold(init=0, fn(sum, run) { sum + run.len })
+        let text_len = utf8_byte_length(text)
+        Json::object(
+          Map([
+            ("text", Json::string(text)),
+            ("runs_sum", Json::number(run_sum.to_double())),
+            ("text_len", Json::number(text_len.to_double())),
+          ]),
+        )
+      }
+      "truncate_wrapped_sum" => {
+        let from = match c.from.unwrap() {
+          "start" => @text_layout.TruncateFrom::Start
+          "end" => @text_layout.TruncateFrom::End
+          "middle" => @text_layout.TruncateFrom::Middle
+          _ => abort("unsupported direction in \{c.id}")
+        }
+        let runs = c.runs
+          .unwrap()
+          .map(fn(len) { @text_layout.TextRun::new(len, 0) })
+        let (text, adjusted) = wrapper.truncate_wrapped_line(
+          c.text.unwrap(),
+          c.width,
+          c.max_lines.unwrap(),
+          c.affix.unwrap(),
+          runs,
+          from,
+        )
+        let run_sum = adjusted.fold(init=0, fn(sum, run) { sum + run.len })
+        let text_len = utf8_byte_length(text)
+        let fields : Map[String, Json] = Map([
+          ("text", Json::string(text)),
+          ("runs_sum", Json::number(run_sum.to_double())),
+          ("text_len", Json::number(text_len.to_double())),
+        ])
+        Json::object(fields)
       }
       "truncate" | "truncate_wrapped" => {
         let from = match c.from.unwrap() {

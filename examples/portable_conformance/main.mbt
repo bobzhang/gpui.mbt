@@ -153,7 +153,7 @@ fn main {
     run_platform_window(rows)
   } else if family == "rgba-float" {
     run_rgba_float(rows)
-  } else if family == "line-wrapper" {
+  } else if family == "line-wrapper" || family == "line-wrap-assertions" {
     run_line_wrapper(rows)
   } else {
     let results : Map[String, Json] = Map([])
