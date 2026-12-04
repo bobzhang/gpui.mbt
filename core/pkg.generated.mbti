@@ -92,6 +92,32 @@ pub fn EntityId::equal(Self, Self) -> Bool
 pub fn EntityId::not_equal(Self, Self) -> Bool
 pub fn EntityId::value(Self) -> UInt64
 
+pub struct SingleSubscriberSet[T] {
+  // private fields
+}
+pub fn[T] SingleSubscriberSet::insert(Self[T], T) -> SubscriberHandle
+pub fn[T] SingleSubscriberSet::insert_pending(Self[T], T) -> (SubscriberHandle, () -> Unit)
+pub fn[T] SingleSubscriberSet::new() -> Self[T]
+pub fn[T] SingleSubscriberSet::remove(Self[T]) -> Array[T]
+pub fn[T] SingleSubscriberSet::retain(Self[T], (T) -> Bool) -> Unit
+pub fn[T] SingleSubscriberSet::unsubscribe(Self[T], SubscriberHandle) -> Unit
+
+pub struct SubscriberHandle {
+  // private fields
+}
+pub fn SubscriberHandle::is_active(Self) -> Bool
+
+pub struct SubscriberSet[T] {
+  // private fields
+}
+pub fn[T] SubscriberSet::insert(Self[T], Int32, T) -> SubscriberHandle
+pub fn[T] SubscriberSet::insert_pending(Self[T], Int32, T) -> (SubscriberHandle, () -> Unit)
+pub fn[T] SubscriberSet::new() -> Self[T]
+pub fn[T] SubscriberSet::remove(Self[T], Int32) -> Array[T]
+pub fn[T] SubscriberSet::retain(Self[T], Int32, (T) -> Bool) -> Unit
+pub fn[T] SubscriberSet::subscribe_all(Self[T], Int32, Array[T]) -> Array[SubscriberHandle]
+pub fn[T] SubscriberSet::unsubscribe(Self[T], Int32, SubscriberHandle) -> Unit
+
 pub struct Subscription {
   // private fields
 }

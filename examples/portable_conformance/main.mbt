@@ -155,6 +155,8 @@ fn main {
     run_rgba_float(rows)
   } else if family == "line-wrapper" || family == "line-wrap-assertions" {
     run_line_wrapper(rows)
+  } else if family == "subscription-set" {
+    run_subscription_set(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
