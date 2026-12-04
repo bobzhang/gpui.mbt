@@ -27,6 +27,8 @@ struct WrapCase {
   max_lines : Int32?
   check_wrap : Bool?
   widths : String?
+  styles : Array[Int32]?
+  removed : Array[Int32]?
 }
 
 ///|
@@ -104,6 +106,42 @@ fn run_line_wrapper(rows : Array[Json]) -> Unit {
               "ix": Json::number(boundary.ix.to_double()),
               "next_indent": Json::number(boundary.next_indent.to_double()),
             })
+          }),
+        )
+      }
+      "truncate_runs" => {
+        let from = match c.from.unwrap() {
+          "start" => @text_layout.TruncateFrom::Start
+          "end" => @text_layout.TruncateFrom::End
+          "middle" => @text_layout.TruncateFrom::Middle
+          _ => abort("unsupported direction in \{c.id}")
+        }
+        let lengths = c.runs.unwrap()
+        let styles = c.styles.unwrap()
+        guard lengths.length() == styles.length() else {
+          abort("run and style counts differ in \{c.id}")
+        }
+        let runs : Array[@text_layout.TextRun] = []
+        for i = 0; i < lengths.length(); i = i + 1 {
+          runs.push(@text_layout.TextRun::new(lengths[i], styles[i]))
+        }
+        let removed = c.removed.unwrap()
+        guard removed.length() == 2 else {
+          abort("invalid removed range in \{c.id}")
+        }
+        let adjusted = @text_layout.truncate_runs(
+          runs,
+          removed[0],
+          removed[1],
+          c.affix.unwrap(),
+          from,
+        )
+        Json::array(
+          adjusted.map(fn(run) {
+            Json::array([
+              Json::number(run.len.to_double()),
+              Json::number(run.style.to_double()),
+            ])
           }),
         )
       }
