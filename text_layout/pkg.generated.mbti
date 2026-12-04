@@ -30,7 +30,7 @@ pub fn CaretGeometry::weak(Self) -> @primitives.Rect
 pub(all) enum IndentAdjustment {
   NoIndent
   SameIndent
-  ExtraColumns(Int32)
+  ExtraColumns(Int64)
 }
 pub fn IndentAdjustment::default() -> Self
 

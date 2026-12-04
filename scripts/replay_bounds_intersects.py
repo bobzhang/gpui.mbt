@@ -53,10 +53,12 @@ def valid(family, value):
         return isinstance(value, (str, bool))
     if family == 'line-wrapper':
         if isinstance(value, dict):
-            return (value.keys() == {'text', 'runs'}
+            return (value.keys() in ({'text', 'runs'}, {'text', 'runs', 'wrap_count'})
                     and isinstance(value['text'], str)
                     and isinstance(value['runs'], list)
-                    and all(type(length) is int for length in value['runs']))
+                    and all(type(length) is int for length in value['runs'])
+                    and (('wrap_count' not in value)
+                         or type(value['wrap_count']) is int))
         return (isinstance(value, list) and all(
             isinstance(boundary, dict)
             and boundary.keys() == {'ix', 'next_indent'}
@@ -248,7 +250,8 @@ def fixture(data, family):
                 raise ValueError(f'invalid case: {case}')
             if case['op'] == 'wrap':
                 if (not case.keys() >= {'fragments', 'indent'}
-                        or not isinstance(case['fragments'], list)):
+                        or not isinstance(case['fragments'], list)
+                        or not isinstance(case['indent'], str)):
                     raise ValueError(f'invalid wrap case: {case}')
             elif case['op'] in ('truncate', 'truncate_wrapped'):
                 required = {'text', 'affix', 'runs', 'from'}

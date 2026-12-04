@@ -20,7 +20,7 @@ pub(all) struct Boundary {
 pub(all) enum IndentAdjustment {
   NoIndent
   SameIndent
-  ExtraColumns(Int32)
+  ExtraColumns(Int64)
 }
 
 ///|
@@ -100,6 +100,35 @@ fn byte_slice(text : String, start_byte : Int32, end_byte : Int32) -> String {
     Some(start) => text[start:end_unit].to_owned()
     None => ""
   }
+}
+
+///|
+/// Round a double to the nearest f32 value. Upstream widths are `f32` pixels;
+/// wrapping decisions compare accumulated f32 widths, so the port must use the
+/// same precision to keep exact-boundary cases stable.
+fn f32(value : Double) -> Double {
+  let bits = value.reinterpret_as_int64()
+  let sign = bits & (1L << 63)
+  let exponent = (bits >> 52) & 0x7FFL
+  let fraction = bits & ((1L << 52) - 1L)
+  if exponent == 0L || exponent == 0x7FFL {
+    return value
+  }
+  let mantissa = fraction | (1L << 52)
+  let shift = 29
+  let remainder = mantissa & ((1L << shift) - 1L)
+  let mut base = mantissa >> shift
+  let halfway = 1L << (shift - 1)
+  if remainder > halfway || (remainder == halfway && (base & 1L) == 1L) {
+    base = base + 1L
+  }
+  let mut exponent = exponent
+  if base == 1L << 24 {
+    base = 1L << 23
+    exponent = exponent + 1L
+  }
+  let rounded = sign | (exponent << 52) | ((base - (1L << 23)) << shift)
+  rounded.reinterpret_as_double()
 }
 
 ///|
@@ -214,7 +243,8 @@ pub fn LineWrapper::wrap_line(
   wrap_width : Double,
   adjustment : IndentAdjustment,
 ) -> Array[Boundary] {
-  let width_for_char = fn(ch : Char) -> Double { (self.width_of)(ch) }
+  let width_for_char = fn(ch : Char) -> Double { f32((self.width_of)(ch)) }
+  let wrap_width = f32(wrap_width)
   let all = candidates(fragments)
   let boundaries : Array[Boundary] = []
   let mut width = 0.0
@@ -238,7 +268,7 @@ pub fn LineWrapper::wrap_line(
         if first_non_whitespace_ix == None {
           first_non_whitespace_ix = Some(ix)
         }
-        element_width
+        f32(element_width)
       }
       None =>
         match candidate.char {
@@ -254,14 +284,14 @@ pub fn LineWrapper::wrap_line(
           None => 0.0
         }
     }
-    width = width + item_width
+    width = f32(width + item_width)
     if width > wrap_width && grapheme_index > last_wrap_ix {
       let wrap_at_candidate = last_candidate_ix > last_wrap_ix &&
-        width - last_candidate_width <= wrap_width
+        f32(width - last_candidate_width) <= wrap_width
       let carried_width = if wrap_at_candidate {
-        width - last_candidate_width
+        f32(width - last_candidate_width)
       } else {
-        width - width_before_grapheme
+        f32(width - width_before_grapheme)
       }
       if base_indent == None {
         match first_non_whitespace_ix {
@@ -288,7 +318,7 @@ pub fn LineWrapper::wrap_line(
         ExtraColumns(extra) =>
           match base_indent {
             Some(indent) => {
-              let candidate_indent = indent + extra
+              let candidate_indent = indent.to_int64() + extra
               let candidate_width = width_for_char(' ') *
                 candidate_indent.to_double()
               let min_headroom = if carried_width > width_for_char(' ') * 2.0 {
@@ -296,10 +326,10 @@ pub fn LineWrapper::wrap_line(
               } else {
                 width_for_char(' ') * 2.0
               }
-              if candidate_width + min_headroom > wrap_width {
+              if f32(candidate_width + min_headroom) > wrap_width {
                 0
-              } else if candidate_indent < max_indent() {
-                candidate_indent
+              } else if candidate_indent < max_indent().to_int64() {
+                candidate_indent.to_int()
               } else {
                 max_indent()
               }
@@ -309,17 +339,19 @@ pub fn LineWrapper::wrap_line(
       }
       if wrap_at_candidate {
         last_wrap_ix = last_candidate_ix
-        width = width - last_candidate_width
-        width_before_grapheme = width_before_grapheme - last_candidate_width
+        width = f32(width - last_candidate_width)
+        width_before_grapheme = f32(
+          width_before_grapheme - last_candidate_width,
+        )
       } else {
         last_wrap_ix = grapheme_index
-        width = width - width_before_grapheme
+        width = f32(width - width_before_grapheme)
         width_before_grapheme = 0.0
       }
       last_candidate_ix = 0
-      let indent_width = width_for_char(' ') * next_indent.to_double()
-      width = width + indent_width
-      width_before_grapheme = width_before_grapheme + indent_width
+      let indent_width = f32(width_for_char(' ') * next_indent.to_double())
+      width = f32(width + indent_width)
+      width_before_grapheme = f32(width_before_grapheme + indent_width)
       boundaries.push({ ix: last_wrap_ix, next_indent, })
     }
   }
@@ -427,7 +459,7 @@ fn width_for_grapheme(
 ) -> Double {
   let mut width = 0.0
   for ch in byte_slice(text, offset, offset + len) {
-    width = width + width_of(ch)
+    width = f32(width + width_of(ch))
   }
   width
 }
@@ -446,7 +478,7 @@ pub fn LineWrapper::truncation_range(
   let mut width = 0.0
   let mut suffix_width = 0.0
   for ch in truncation_affix {
-    suffix_width = suffix_width + width_of(ch)
+    suffix_width = f32(suffix_width + width_of(ch))
   }
   let mut truncate_ix = 0
   match from {
@@ -454,7 +486,7 @@ pub fn LineWrapper::truncation_range(
       truncate_ix = byte_length(line)
       for i = all.length() - 1; i >= 0; i = i - 1 {
         let (offset, len) = all[i]
-        if width + suffix_width < truncate_width {
+        if f32(width + suffix_width) < truncate_width {
           truncate_ix = offset + len
         }
         width = width + width_for_grapheme(width_of, line, offset, len)
@@ -465,10 +497,10 @@ pub fn LineWrapper::truncation_range(
     }
     End =>
       for (offset, len) in all {
-        if width + suffix_width < truncate_width {
+        if f32(width + suffix_width) < truncate_width {
           truncate_ix = offset
         }
-        width = width + width_for_grapheme(width_of, line, offset, len)
+        width = f32(width + width_for_grapheme(width_of, line, offset, len))
         if width.floor() > truncate_width {
           let trimmed = trim_truncation_end(byte_slice(line, 0, truncate_ix))
           return Some((byte_length(trimmed), byte_length(line)))
@@ -477,25 +509,25 @@ pub fn LineWrapper::truncation_range(
     Middle => {
       let mut total_width = 0.0
       for ch in line {
-        total_width = total_width + width_of(ch)
+        total_width = f32(total_width + width_of(ch))
       }
       if total_width <= truncate_width {
         return None
       }
-      let content_budget = truncate_width - suffix_width
+      let content_budget = f32(truncate_width - suffix_width)
       if content_budget <= 0.0 {
         return Some((0, byte_length(line)))
       }
-      let front_budget = content_budget * (2.0 / 3.0)
-      let back_budget = content_budget - front_budget
+      let front_budget = f32(content_budget * (2.0 / 3.0))
+      let back_budget = f32(content_budget - front_budget)
       let mut front_width = 0.0
       let mut front_end_ix = 0
       for (offset, len) in all {
         let grapheme_width = width_for_grapheme(width_of, line, offset, len)
-        if front_width + grapheme_width > front_budget {
+        if f32(front_width + grapheme_width) > front_budget {
           break
         }
-        front_width = front_width + grapheme_width
+        front_width = f32(front_width + grapheme_width)
         front_end_ix = offset + len
       }
       let mut back_width = 0.0
@@ -503,10 +535,10 @@ pub fn LineWrapper::truncation_range(
       for i = all.length() - 1; i >= 0; i = i - 1 {
         let (offset, len) = all[i]
         let grapheme_width = width_for_grapheme(width_of, line, offset, len)
-        if back_width + grapheme_width > back_budget {
+        if f32(back_width + grapheme_width) > back_budget {
           break
         }
-        back_width = back_width + grapheme_width
+        back_width = f32(back_width + grapheme_width)
         back_start_ix = offset
       }
       if front_end_ix >= back_start_ix {
@@ -620,7 +652,7 @@ pub fn LineWrapper::truncate_wrapped_line(
   let space_width = width_of(' ')
   let mut affix_width = 0.0
   for ch in truncation_affix {
-    affix_width = affix_width + width_of(ch)
+    affix_width = f32(affix_width + width_of(ch))
   }
   let all = graphemes(text)
   let mut width = 0.0
@@ -685,16 +717,16 @@ pub fn LineWrapper::truncate_wrapped_line(
           _ => ()
         }
         if last_candidate_ix > last_wrap_ix &&
-          width - last_candidate_width <= wrap_width {
+          f32(width - last_candidate_width) <= wrap_width {
           last_wrap_ix = last_candidate_ix
-          width = width - last_candidate_width
+          width = f32(width - last_candidate_width)
         } else {
           last_wrap_ix = offset
           width = grapheme_width
         }
         last_candidate_ix = 0
         match indent {
-          Some(ind) => width = width + space_width * ind.to_double()
+          Some(ind) => width = f32(width + f32(space_width * ind.to_double()))
           None => ()
         }
         line = line + 1
@@ -713,8 +745,8 @@ pub fn LineWrapper::truncate_wrapped_line(
             let carried_width = width_for_grapheme(
               width_of, text, absolute, carried_len,
             )
-            prefix_width = prefix_width + carried_width
-            if prefix_width + affix_width > wrap_width {
+            prefix_width = f32(prefix_width + carried_width)
+            if f32(prefix_width + affix_width) > wrap_width {
               break
             }
             truncate_ix = absolute + carried_len
