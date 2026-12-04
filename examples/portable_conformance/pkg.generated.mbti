@@ -66,6 +66,9 @@ type QuerySpec
 type RgbaCase
 
 #derive(@json.FromJson)
+type SpringCase
+
+#derive(@json.FromJson)
 type SubscriberCase
 
 #derive(@json.FromJson)

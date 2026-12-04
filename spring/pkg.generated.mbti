@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "f4ah6o/gpui/spring"
+
+import {
+  "f4ah6o/gpui/primitives",
+}
+
+// Values
+pub const CRITICAL_DAMPING_TOLERANCE : Double = 0.0001
+
+pub const DEFAULT_SPRING_EPSILON : Double = 0.001
+
+pub fn interpolate_hsla(@primitives.FloatHsla, @primitives.FloatHsla, Double) -> @primitives.FloatHsla
+
+pub fn sampled_easing(SpringConfig, Double) -> (Double, (Double) -> Double)
+
+// Errors
+
+// Types and methods
+pub struct AnimationPhase {
+  value : Double
+}
+pub fn AnimationPhase::clamp(Self, Double, Double) -> Self
+pub fn AnimationPhase::interpolate_between(Self, Double, Double, Double, Double) -> Double
+pub fn AnimationPhase::interpolate_between_clamped(Self, Double, Double, Double, Double) -> Double
+pub fn AnimationPhase::new(Double) -> Self
+pub fn AnimationPhase::value(Self) -> Double
+
+pub struct SpringConfig {
+  stiffness : Double
+  damping : Double
+  mass : Double
+}
+pub fn SpringConfig::canonical(Self) -> (Double, Double)
+pub fn SpringConfig::is_settled(Self, SpringState, Double, Double) -> Bool
+pub fn SpringConfig::new(Double, Double, Double) -> Self
+pub fn SpringConfig::propagator(Self, Double) -> SpringMatrix
+pub fn SpringConfig::settle_time(Self, SpringState, Double, Double) -> Double
+pub fn SpringConfig::step(Self, SpringState, Double, Double) -> SpringState
+pub fn SpringConfig::step_ramp(Self, SpringState, Double, Double, Double) -> SpringState
+
+pub struct SpringMatrix {
+  a : Double
+  b : Double
+  c : Double
+  d : Double
+}
+pub fn SpringMatrix::determinant(Self) -> Double
+pub fn SpringMatrix::multiply(Self, Self) -> Self
+pub fn SpringMatrix::new(Double, Double, Double, Double) -> Self
+
+pub struct SpringState {
+  position : Double
+  velocity : Double
+}
+pub fn SpringState::new(Double, Double) -> Self
+
+// Type aliases
+
+// Traits
