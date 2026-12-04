@@ -1,4 +1,5 @@
 import {
+  "f4ah6o/gpui/scene",
   "f4ah6o/gpui/spring",
   "f4ah6o/gpui/core",
   "f4ah6o/gpui/element",

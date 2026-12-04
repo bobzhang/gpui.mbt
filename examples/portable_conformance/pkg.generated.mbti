@@ -29,6 +29,9 @@ type BindingSpec
 type BoundsCase
 
 #derive(@json.FromJson)
+type BoundsTreeCase
+
+#derive(@json.FromJson)
 type ColorCase
 
 type Counter
