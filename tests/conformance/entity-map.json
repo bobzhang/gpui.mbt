@@ -29,8 +29,6 @@
       "app::entity_map::test::test_leak_detector_snapshot_no_leaks"
     ],
     "upstream_tests_sha256": "14124538c5231c11dd43ad5101cfb7a1b31dcf8ea3c8be9f64f024fcc3d86b37",
-    "provenance_sha256": "3c24bbb557419b864a9311f5da6336b0268d0943eff3348766f9857a41d9e625",
-    "cases_sha256": "02f9f645c59d3bfbedbbf642b40a9d32d52b9f29ca8abe76d3a3ddb2774b46be",
-    "reference_sha256": "2bbee23ca1fc9f65ba74e8202431393d613cbb647d48fdcbc08a7bcca71d5fb8"
+    "provenance_sha256": "3c24bbb557419b864a9311f5da6336b0268d0943eff3348766f9857a41d9e625"
   }
 }
