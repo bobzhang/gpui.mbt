@@ -82,7 +82,7 @@ test "hsla conversion distinguishes dominant and minimum channels" {
     Err(_) => abort("valid color rejected")
   }
   assert_true(hsla_close(blue_below_red.h, 0.3095238095))
-  assert_true(hsla_close(blue_below_red.s, 0.6363636363))
+  assert_true(hsla_close(blue_below_red.s, 0.7777777777))
   let green_above_blue = match FloatColor::rgba(0.8, 0.5, 0.2, 1.0) {
     Ok(color) => color.to_hsla()
     Err(_) => abort("valid color rejected")
