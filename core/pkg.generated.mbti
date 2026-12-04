@@ -3,6 +3,7 @@ package "f4ah6o/gpui/core"
 
 import {
   "f4ah6o/gpui/diagnostics",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -54,6 +55,32 @@ pub struct AppLifetime {
 pub fn AppLifetime::app_id(Self) -> AppId
 pub fn AppLifetime::is_alive(Self) -> Bool
 pub fn AppLifetime::is_running(Self) -> Bool
+
+pub struct Arena {
+  chunk_size : Int32
+  chunk_count : @ref.Ref[Int32]
+  offset : @ref.Ref[Int32]
+  scope_depth : @ref.Ref[Int32]
+  generation : @ref.Ref[Int64]
+  elements : Array[(() -> Unit)?]
+}
+pub fn Arena::alloc(Self, Int32, Int32, Int64, (() -> Unit)?) -> ArenaRef
+pub fn Arena::begin_scope(Self) -> Unit
+pub fn Arena::capacity(Self) -> Int32
+pub fn Arena::clear(Self) -> Unit
+pub fn Arena::end_scope(Self) -> Result[Unit, String]
+pub fn Arena::new(Int32) -> Self
+
+pub struct ArenaRef {
+  token : @ref.Ref[Int64]
+  creation : Int64
+  value : Int64
+  address : Int32
+}
+pub fn ArenaRef::address(Self) -> Int32
+pub fn ArenaRef::alignment_offset(Self, Int32) -> Int32
+pub fn ArenaRef::read(Self) -> Result[Int64, String]
+pub fn ArenaRef::valid(Self) -> Bool
 
 pub struct Context[T] {
   // private fields
