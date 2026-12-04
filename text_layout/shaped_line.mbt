@@ -288,3 +288,182 @@ fn shaped_slice_bytes(
     None => ""
   }
 }
+
+///|
+pub struct CursorState {
+  mut byte_index : Int32
+  mut run_index : Int32
+  mut glyph_index : Int32
+  mut decoration_index : Int32
+  mut decoration_offset : Int32
+  mut x_offset : Double
+}
+
+///|
+/// Incrementally splits a shaped line at increasing UTF-8 byte boundaries.
+pub struct ShapedLineCursor {
+  line : ShapedLine
+  state : Ref[CursorState]
+  unordered_remainder : Ref[ShapedLine?]
+}
+
+///|
+pub fn ShapedLine::cursor(self : ShapedLine) -> ShapedLineCursor {
+  let mut ordered = true
+  let mut last = -1
+  for run in self.layout.runs {
+    for glyph in run.glyphs {
+      if glyph.index < last {
+        ordered = false
+      }
+      last = glyph.index
+    }
+  }
+  {
+    line: self,
+    state: Ref({
+      byte_index: 0,
+      run_index: 0,
+      glyph_index: 0,
+      decoration_index: 0,
+      decoration_offset: 0,
+      x_offset: 0.0,
+    }),
+    unordered_remainder: Ref(if ordered { None } else { Some(self) }),
+  }
+}
+
+///|
+/// Whether the next boundary is acceptable: non-decreasing, within the line,
+/// and on a UTF-8 character boundary.
+pub fn ShapedLineCursor::validate(
+  self : ShapedLineCursor,
+  byte_index : Int32,
+) -> Bool {
+  let state = self.state.val
+  if byte_index < state.byte_index || byte_index > self.line.len() {
+    return false
+  }
+  let mut offset = 0
+  for ch in self.line.text {
+    if offset == byte_index {
+      return true
+    }
+    offset = offset +
+      (if !ch.is_bmp() {
+        4
+      } else {
+        let code = ch.to_int()
+        if code < 0x80 {
+          1
+        } else if code < 0x800 {
+          2
+        } else {
+          3
+        }
+      })
+  }
+  byte_index == offset
+}
+
+///|
+/// The original line's x position at the current boundary.
+pub fn ShapedLineCursor::x_offset(self : ShapedLineCursor) -> Double {
+  self.state.val.x_offset
+}
+
+///|
+/// Take the bytes since the previous boundary. The caller must pass a boundary
+/// accepted by `validate`.
+pub fn ShapedLineCursor::take_until(
+  self : ShapedLineCursor,
+  byte_index : Int32,
+) -> ShapedLine {
+  let state = self.state.val
+  let previous_index = state.byte_index
+  let previous_x = state.x_offset
+  match self.unordered_remainder.val {
+    Some(remainder) => {
+      let (piece, rest) = remainder.split_at(byte_index - previous_index)
+      self.unordered_remainder.val = Some(rest)
+      state.byte_index = byte_index
+      state.x_offset = self.line.layout.x_for_index(byte_index)
+      piece
+    }
+    None => {
+      let runs : Array[ShapedRun] = []
+      let mut next_x = self.line.layout.width
+      while state.run_index < self.line.layout.runs.length() {
+        let run = self.line.layout.runs[state.run_index]
+        let start = state.glyph_index
+        while state.glyph_index < run.glyphs.length() &&
+              run.glyphs[state.glyph_index].index < byte_index {
+          state.glyph_index = state.glyph_index + 1
+        }
+        let end = state.glyph_index
+        if start < end {
+          let glyphs : Array[Glyph] = []
+          let mut i = start
+          while i < end {
+            let glyph = run.glyphs[i]
+            glyphs.push({
+              id: glyph.id,
+              x: glyph.x - previous_x,
+              y: glyph.y,
+              index: glyph.index - previous_index,
+              is_emoji: glyph.is_emoji,
+            })
+            i = i + 1
+          }
+          runs.push({ font_id: run.font_id, glyphs, })
+        }
+        if state.glyph_index < run.glyphs.length() {
+          next_x = run.glyphs[state.glyph_index].x
+          break
+        }
+        state.run_index = state.run_index + 1
+        state.glyph_index = 0
+      }
+      let decorations : Array[DecorationRun] = []
+      while state.decoration_index < self.line.decorations.length() {
+        let decoration = self.line.decorations[state.decoration_index]
+        if !(state.decoration_offset < byte_index ||
+          (decoration.len == 0 && state.decoration_offset == byte_index)) {
+          break
+        }
+        let end = state.decoration_offset + decoration.len
+        let start = if state.decoration_offset > previous_index {
+          state.decoration_offset
+        } else {
+          previous_index
+        }
+        let boundary = if end < byte_index { end } else { byte_index }
+        let len = boundary - start
+        if len > 0 || decoration.len == 0 {
+          decorations.push({ ..decoration, len, })
+        }
+        if end <= byte_index {
+          state.decoration_index = state.decoration_index + 1
+          state.decoration_offset = end
+        } else {
+          break
+        }
+      }
+      state.byte_index = byte_index
+      state.x_offset = next_x
+      let layout = LineLayout::new(
+        self.line.layout.font_size,
+        next_x - previous_x,
+        self.line.layout.ascent,
+        self.line.layout.descent,
+        byte_index - previous_index,
+        runs,
+      )
+      ShapedLine::new(
+        layout,
+        shaped_slice_bytes(self.line.text, previous_index, byte_index),
+        decorations,
+      )
+    }
+  }
+}

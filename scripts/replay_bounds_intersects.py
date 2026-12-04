@@ -54,7 +54,8 @@ def valid(family, value):
     if family == 'line-split':
         return (isinstance(value, dict) and bool(value) and all(
             isinstance(item, (str, bool, int, float))
-            or (isinstance(item, list) and all(type(part) in (int, float) for part in item))
+            or (isinstance(item, list)
+                and all(isinstance(part, (str, bool, int, float)) for part in item))
             for item in value.values()))
     if family == 'elements-a11y':
         allowed = {'author_id', 'label', 'value', 'placeholder', 'numeric_value',
