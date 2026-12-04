@@ -193,6 +193,10 @@ fn main {
     run_hang_incidents(rows)
   } else if family == "paint-scene" {
     run_paint_scene(rows)
+  } else if family == "randomized-tree" {
+    run_randomized_tree(rows)
+  } else if family == "highlight-style" {
+    run_highlight_style(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
