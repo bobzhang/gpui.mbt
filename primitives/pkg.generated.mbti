@@ -2,6 +2,7 @@
 package "f4ah6o/gpui/primitives"
 
 // Values
+pub fn positive_mod(Double, Double) -> Double
 
 // Errors
 
@@ -55,6 +56,7 @@ pub struct FloatColor {
   blue : Double
   alpha : Double
 }
+pub fn FloatColor::a(Self) -> Double
 pub fn FloatColor::alpha(Self) -> Double
 pub fn FloatColor::blue(Self) -> Double
 pub fn FloatColor::equal(Self, Self) -> Bool
@@ -64,6 +66,7 @@ pub fn FloatColor::not_equal(Self, Self) -> Bool
 pub fn FloatColor::opacity(Self, Double) -> Result[Self, FloatColorError]
 pub fn FloatColor::red(Self) -> Double
 pub fn FloatColor::rgba(Double, Double, Double, Double) -> Result[Self, FloatColorError]
+pub fn FloatColor::to_hsla(Self) -> FloatHsla
 pub fn FloatColor::validate(Self) -> Result[Unit, FloatColorError]
 pub fn FloatColor::with_alpha(Self, Double) -> Result[Self, FloatColorError]
 
@@ -73,6 +76,15 @@ pub enum FloatColorError {
 }
 pub fn FloatColorError::equal(Self, Self) -> Bool
 pub fn FloatColorError::not_equal(Self, Self) -> Bool
+
+pub(all) struct FloatHsla {
+  h : Double
+  s : Double
+  l : Double
+  a : Double
+}
+pub fn FloatHsla::new(Double, Double, Double, Double) -> Self
+pub fn FloatHsla::opacity(Self, Double) -> Self
 
 #derive(Eq)
 pub enum GeometryError {

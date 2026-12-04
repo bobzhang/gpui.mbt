@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn synthetic_line_layout(String, Double) -> LineLayout
+
 pub fn truncate_runs(Array[TextRun], Int32, Int32, String, TruncateFrom) -> Array[TextRun]
 
 // Errors
@@ -83,6 +85,12 @@ pub fn LineLayout::compute_wrap_boundaries(Self, String, Double, Int32?) -> Arra
 pub fn LineLayout::new(Double, Double, Double, Double, Int32, Array[ShapedRun]) -> Self
 pub fn LineLayout::split_at(Self, Int32) -> (Self, Self)
 pub fn LineLayout::x_for_index(Self, Int32) -> Double
+
+pub struct LineLayoutCache {
+  cache : Map[String, WrappedLineLayout]
+}
+pub fn LineLayoutCache::layout_wrapped_line(Self, String, Double, Double?, Int32?, Double?) -> WrappedLineLayout
+pub fn LineLayoutCache::new() -> Self
 
 pub struct LineWrapper {
   width_of : (Char) -> Double
@@ -182,6 +190,15 @@ pub(all) struct WrapBoundary {
   run_ix : Int32
   glyph_ix : Int32
 }
+
+pub struct WrappedLineLayout {
+  unwrapped : LineLayout
+  boundaries : Array[WrapBoundary]
+  wrap_width : Double?
+}
+pub fn WrappedLineLayout::unwrapped(Self) -> LineLayout
+pub fn WrappedLineLayout::wrap_boundaries(Self) -> Array[WrapBoundary]
+pub fn WrappedLineLayout::wrap_width(Self) -> Double?
 
 // Type aliases
 

@@ -108,6 +108,54 @@ fn run_line_layout(rows : Array[Json]) -> Unit {
           adjusted.compute_wrap_boundaries("x a-bcde", 60.0, None),
         ),
       })
+    } else if c.op == "cache_zero_width" {
+      let cold_cache = @text_layout.LineLayoutCache::new()
+      let cold = cold_cache.layout_wrapped_line(
+        "ab",
+        0.0,
+        Some(0.0),
+        None,
+        None,
+      )
+      let warm_cache = @text_layout.LineLayoutCache::new()
+      ignore(warm_cache.layout_wrapped_line("ab", 0.0, Some(-0.0), None, None))
+      let warm = warm_cache.layout_wrapped_line(
+        "ab",
+        0.0,
+        Some(0.0),
+        None,
+        None,
+      )
+      results[c.id] = Json::object({
+        "equal": Json::boolean(
+          warm.wrap_boundaries().length() == cold.wrap_boundaries().length() &&
+          warm.wrap_boundaries().map(fn(boundary) { boundary.glyph_ix }) ==
+          cold.wrap_boundaries().map(fn(boundary) { boundary.glyph_ix }),
+        ),
+      })
+    } else if c.op == "cache_max_lines" {
+      let cache = @text_layout.LineLayoutCache::new()
+      let text = "one two three four five six"
+      let unclamped = cache.layout_wrapped_line(
+        text,
+        14.0,
+        Some(50.0),
+        None,
+        None,
+      )
+      let clamped = cache.layout_wrapped_line(
+        text,
+        14.0,
+        Some(50.0),
+        Some(1),
+        None,
+      )
+      results[c.id] = Json::object({
+        "unclamped_many": Json::boolean(
+          unclamped.wrap_boundaries().length() > 1,
+        ),
+        "clamped_empty": Json::boolean(clamped.wrap_boundaries().length() == 0),
+      })
     } else if c.op.has_prefix("force_width:") {
       let xs = c.op
         .replace(old="force_width:", new="")
