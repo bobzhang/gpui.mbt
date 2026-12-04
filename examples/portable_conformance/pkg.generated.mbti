@@ -45,6 +45,9 @@ type PointCase
 type QuerySpec
 
 #derive(@json.FromJson)
+type RgbaCase
+
+#derive(@json.FromJson)
 type TabStopCase
 
 type TabStopTree

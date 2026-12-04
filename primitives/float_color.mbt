@@ -81,3 +81,35 @@ pub fn FloatColor::alpha(self : FloatColor) -> Double {
 pub fn FloatColor::is_opaque(self : FloatColor) -> Bool {
   self.alpha == 1.0
 }
+
+///|
+/// Return the same color with a clamped replacement alpha.
+pub fn FloatColor::with_alpha(
+  self : FloatColor,
+  alpha : Double,
+) -> Result[FloatColor, FloatColorError] {
+  let clamped = if alpha < 0.0 {
+    0.0
+  } else if alpha > 1.0 {
+    1.0
+  } else {
+    alpha
+  }
+  FloatColor::rgba(self.red, self.green, self.blue, clamped)
+}
+
+///|
+/// Return the same color with alpha multiplied by a clamped factor.
+pub fn FloatColor::opacity(
+  self : FloatColor,
+  factor : Double,
+) -> Result[FloatColor, FloatColorError] {
+  let clamped = if factor < 0.0 {
+    0.0
+  } else if factor > 1.0 {
+    1.0
+  } else {
+    factor
+  }
+  FloatColor::rgba(self.red, self.green, self.blue, self.alpha * clamped)
+}

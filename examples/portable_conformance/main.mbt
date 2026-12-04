@@ -151,6 +151,8 @@ fn main {
     run_keymap_bindings(rows)
   } else if family == "platform-window" {
     run_platform_window(rows)
+  } else if family == "rgba-float" {
+    run_rgba_float(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
