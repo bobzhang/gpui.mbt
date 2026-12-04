@@ -1,13 +1,13 @@
 {
   "source_revision": "990565e563c9973425dac6dd72606b0d2dd9e21f",
   "upstream_tests": [
-    "test:crates/gpui/src/app/entity_map.rs::test::test_accessed_entity_scopes",
-    "test:crates/gpui/src/app/entity_map.rs::test::test_entity_map_slot_assignment_before_cleanup",
-    "test:crates/gpui/src/app/entity_map.rs::test::test_entity_map_weak_upgrade_before_cleanup",
-    "test:crates/gpui/src/app/entity_map.rs::test::test_leak_detector_snapshot_detects_new_leak",
-    "test:crates/gpui/src/app/entity_map.rs::test::test_leak_detector_snapshot_no_leaks"
+    "test:crates/gpui/src/app/entity_map.rs::test_accessed_entity_scopes",
+    "test:crates/gpui/src/app/entity_map.rs::test_entity_map_slot_assignment_before_cleanup",
+    "test:crates/gpui/src/app/entity_map.rs::test_entity_map_weak_upgrade_before_cleanup",
+    "test:crates/gpui/src/app/entity_map.rs::test_leak_detector_snapshot_detects_new_leak",
+    "test:crates/gpui/src/app/entity_map.rs::test_leak_detector_snapshot_no_leaks"
   ],
-  "cases_sha256": "3c3d198c5d86d5b70063a2d7b8de248ec7d089e2da7fce11fb73a3522b938571",
+  "cases_sha256": "02f9f645c59d3bfbedbbf642b40a9d32d52b9f29ca8abe76d3a3ddb2774b46be",
   "reference_sha256": "2bbee23ca1fc9f65ba74e8202431393d613cbb647d48fdcbc08a7bcca71d5fb8",
   "oracle": {
     "kind": "gpui-test-assertions",
@@ -29,6 +29,8 @@
       "app::entity_map::test::test_leak_detector_snapshot_no_leaks"
     ],
     "upstream_tests_sha256": "14124538c5231c11dd43ad5101cfb7a1b31dcf8ea3c8be9f64f024fcc3d86b37",
-    "provenance_sha256": "df0108b7041ae3b17b61ee1b46ad3ae35b49e9d2cc1c41fd6bf4233361875986"
+    "provenance_sha256": "3c24bbb557419b864a9311f5da6336b0268d0943eff3348766f9857a41d9e625",
+    "cases_sha256": "02f9f645c59d3bfbedbbf642b40a9d32d52b9f29ca8abe76d3a3ddb2774b46be",
+    "reference_sha256": "2bbee23ca1fc9f65ba74e8202431393d613cbb647d48fdcbc08a7bcca71d5fb8"
   }
 }

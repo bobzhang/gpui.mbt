@@ -21,7 +21,7 @@
   ],
   "upstream_tests_failed": 0,
   "upstream_tests_sha256": "14124538c5231c11dd43ad5101cfb7a1b31dcf8ea3c8be9f64f024fcc3d86b37",
-  "cases_sha256": "3c3d198c5d86d5b70063a2d7b8de248ec7d089e2da7fce11fb73a3522b938571",
+  "cases_sha256": "02f9f645c59d3bfbedbbf642b40a9d32d52b9f29ca8abe76d3a3ddb2774b46be",
   "reference_sha256": "2bbee23ca1fc9f65ba74e8202431393d613cbb647d48fdcbc08a7bcca71d5fb8",
   "limitation": "Rust drops handles and slot values deterministically. The candidate entity map is reference-counted with explicit release calls and stores integer payloads; the leak-detector panic becomes a detection boolean. The recorded observations are scope sets, dropped payload order, weak upgrade outcome, and leak outcomes."
 }
