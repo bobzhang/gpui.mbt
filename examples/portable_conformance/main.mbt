@@ -191,6 +191,8 @@ fn main {
     run_priority_queue(rows)
   } else if family == "hang-incidents" {
     run_hang_incidents(rows)
+  } else if family == "paint-scene" {
+    run_paint_scene(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
