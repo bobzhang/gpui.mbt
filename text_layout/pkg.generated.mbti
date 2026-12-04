@@ -78,6 +78,8 @@ pub(all) struct LineLayout {
   len : Int32
   runs : Array[ShapedRun]
 }
+pub fn LineLayout::apply_force_width(Self, Double) -> Self
+pub fn LineLayout::compute_wrap_boundaries(Self, String, Double, Int32?) -> Array[WrapBoundary]
 pub fn LineLayout::new(Double, Double, Double, Double, Int32, Array[ShapedRun]) -> Self
 pub fn LineLayout::split_at(Self, Int32) -> (Self, Self)
 pub fn LineLayout::x_for_index(Self, Int32) -> Double
@@ -173,6 +175,12 @@ pub(all) enum TruncateFrom {
   Start
   End
   Middle
+}
+
+#derive(Eq)
+pub(all) struct WrapBoundary {
+  run_ix : Int32
+  glyph_ix : Int32
 }
 
 // Type aliases
