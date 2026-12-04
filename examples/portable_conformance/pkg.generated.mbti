@@ -39,6 +39,9 @@ type KeymapBindingsCase
 type KeymapCase
 
 #derive(@json.FromJson)
+type LineLayoutCase
+
+#derive(@json.FromJson)
 type LineSplitCase
 
 #derive(@json.FromJson)

@@ -161,6 +161,8 @@ fn main {
     run_elements_a11y(rows)
   } else if family == "line-split" {
     run_line_split(rows)
+  } else if family == "line-layout" {
+    run_line_layout(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
