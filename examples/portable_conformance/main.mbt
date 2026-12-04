@@ -175,6 +175,8 @@ fn main {
     run_arena(rows)
   } else if family == "bounds-tree" {
     run_bounds_tree(rows)
+  } else if family == "debug-overlay" {
+    run_debug_overlay(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

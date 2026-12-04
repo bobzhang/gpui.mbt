@@ -383,3 +383,63 @@ fn paint_orientation(
   let py = (point.y() - a.y()) / bounds.size().height()
   dx * py - dy * px
 }
+
+///|
+pub fn LinearGradient::opacity(
+  self : LinearGradient,
+  factor : Double,
+) -> Result[LinearGradient, PaintError] {
+  let start = match self.start.opacity(factor) {
+    Ok(color) => color
+    Err(_) => return Err(InvalidColor)
+  }
+  let end = match self.end.opacity(factor) {
+    Ok(color) => color
+    Err(_) => return Err(InvalidColor)
+  }
+  LinearGradient::new(
+    self.angle,
+    start,
+    self.start_position,
+    end,
+    self.end_position,
+    self.space,
+  )
+}
+
+///|
+/// Whether a paint fill draws nothing because every color is fully transparent.
+pub fn PaintFill::is_transparent(self : PaintFill) -> Bool {
+  match self {
+    FloatSolid(color) => color.alpha == 0.0
+    Gradient(gradient) =>
+      gradient.start.alpha == 0.0 && gradient.end.alpha == 0.0
+    Slash(pattern) => pattern.color.alpha == 0.0
+  }
+}
+
+///|
+/// Multiply every authored color's alpha by a clamped factor.
+pub fn PaintFill::opacity(self : PaintFill, factor : Double) -> PaintFill {
+  match self {
+    FloatSolid(color) =>
+      match color.opacity(factor) {
+        Ok(color) => FloatSolid(color)
+        Err(_) => self
+      }
+    Gradient(gradient) =>
+      match gradient.opacity(factor) {
+        Ok(gradient) => Gradient(gradient)
+        Err(_) => self
+      }
+    Slash(pattern) =>
+      match pattern.color.opacity(factor) {
+        Ok(color) =>
+          match SlashPattern::new(color, pattern.width, pattern.interval) {
+            Ok(pattern) => Slash(pattern)
+            Err(_) => self
+          }
+        Err(_) => self
+      }
+  }
+}

@@ -131,6 +131,7 @@ pub fn LinearGradient::end_position(Self) -> Double
 pub fn LinearGradient::equal(Self, Self) -> Bool
 pub fn LinearGradient::new(Double, @primitives.FloatColor, Double, @primitives.FloatColor, Double, GradientColorSpace) -> Result[Self, PaintError]
 pub fn LinearGradient::not_equal(Self, Self) -> Bool
+pub fn LinearGradient::opacity(Self, Double) -> Result[Self, PaintError]
 pub fn LinearGradient::sample(Self, @primitives.Point, @primitives.Rect) -> Result[@primitives.FloatColor, PaintError]
 pub fn LinearGradient::sample_shader_linear(Self, @primitives.Point, @primitives.Rect) -> Result[@primitives.FloatColor, PaintError]
 pub fn LinearGradient::space(Self) -> GradientColorSpace
@@ -184,7 +185,9 @@ pub(all) enum PaintFill {
   Slash(SlashPattern)
 }
 pub fn PaintFill::equal(Self, Self) -> Bool
+pub fn PaintFill::is_transparent(Self) -> Bool
 pub fn PaintFill::not_equal(Self, Self) -> Bool
+pub fn PaintFill::opacity(Self, Double) -> Self
 pub fn PaintFill::sample(Self, @primitives.Point, @primitives.Rect) -> Result[@primitives.FloatColor, PaintError]
 pub fn PaintFill::validate(Self) -> Result[Unit, PaintError]
 
