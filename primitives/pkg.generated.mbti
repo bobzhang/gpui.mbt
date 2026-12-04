@@ -61,9 +61,11 @@ pub fn FloatColor::equal(Self, Self) -> Bool
 pub fn FloatColor::green(Self) -> Double
 pub fn FloatColor::is_opaque(Self) -> Bool
 pub fn FloatColor::not_equal(Self, Self) -> Bool
+pub fn FloatColor::opacity(Self, Double) -> Result[Self, FloatColorError]
 pub fn FloatColor::red(Self) -> Double
 pub fn FloatColor::rgba(Double, Double, Double, Double) -> Result[Self, FloatColorError]
 pub fn FloatColor::validate(Self) -> Result[Unit, FloatColorError]
+pub fn FloatColor::with_alpha(Self, Double) -> Result[Self, FloatColorError]
 
 #derive(Eq)
 pub enum FloatColorError {

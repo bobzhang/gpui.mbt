@@ -424,3 +424,28 @@ test "hex colors accept the four upstream formats and padding" {
     assert_true(@primitives.Color::from_hex(invalid) is Err(_))
   }
 }
+
+///|
+test "float color alpha and opacity clamp their factors" {
+  let color = @primitives.FloatColor::rgba(0.2, 0.6, 1.0, 0.8).unwrap()
+  let alpha = fn(value) {
+    match color.with_alpha(value) {
+      Ok(result) => result
+      Err(_) => abort("valid alpha rejected")
+    }
+  }
+  assert_eq(alpha(0.25).alpha(), 0.25)
+  assert_eq(alpha(1.5).alpha(), 1.0)
+  assert_eq(alpha(-0.5).alpha(), 0.0)
+  assert_eq(alpha(0.25).red(), 0.2)
+  let opacity = fn(value) {
+    match color.opacity(value) {
+      Ok(result) => result
+      Err(_) => abort("valid opacity rejected")
+    }
+  }
+  assert_eq(opacity(0.5).alpha(), 0.4)
+  assert_eq(opacity(2.0).alpha(), 0.8)
+  assert_eq(opacity(-1.0).alpha(), 0.0)
+  assert_eq(opacity(0.25).alpha(), 0.2)
+}
