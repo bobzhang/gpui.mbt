@@ -17,6 +17,9 @@ type A11yCase
 type A11yTreeCase
 
 #derive(@json.FromJson)
+type ArenaCase
+
+#derive(@json.FromJson)
 type BackgroundCase
 
 #derive(@json.FromJson)
