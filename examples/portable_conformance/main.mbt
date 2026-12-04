@@ -185,6 +185,10 @@ fn main {
     run_profiler_window(rows)
   } else if family == "gestures" {
     run_gestures(rows)
+  } else if family == "observer-subscriptions" {
+    run_observers(rows)
+  } else if family == "priority-queue" {
+    run_priority_queue(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
