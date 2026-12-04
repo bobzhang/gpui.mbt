@@ -4,6 +4,7 @@ package "f4ah6o/gpui/text_layout"
 import {
   "f4ah6o/gpui/primitives",
   "f4ah6o/gpui/text",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -26,6 +27,15 @@ pub fn CaretGeometry::new(Int32, Bool, @primitives.Rect, @primitives.Rect) -> Re
 pub fn CaretGeometry::strong(Self) -> @primitives.Rect
 pub fn CaretGeometry::utf16_offset(Self) -> Int32
 pub fn CaretGeometry::weak(Self) -> @primitives.Rect
+
+pub struct CursorState {
+  mut byte_index : Int32
+  mut run_index : Int32
+  mut glyph_index : Int32
+  mut decoration_index : Int32
+  mut decoration_offset : Int32
+  mut x_offset : Double
+}
 
 #derive(Eq)
 pub(all) struct DecorationRun {
@@ -86,6 +96,7 @@ pub struct ShapedLine {
   text : String
   decorations : Array[DecorationRun]
 }
+pub fn ShapedLine::cursor(Self) -> ShapedLineCursor
 pub fn ShapedLine::decorations(Self) -> Array[DecorationRun]
 pub fn ShapedLine::layout(Self) -> LineLayout
 pub fn ShapedLine::len(Self) -> Int32
@@ -93,6 +104,15 @@ pub fn ShapedLine::new(LineLayout, String, Array[DecorationRun]) -> Self
 pub fn ShapedLine::split_at(Self, Int32) -> (Self, Self)
 pub fn ShapedLine::text(Self) -> String
 pub fn ShapedLine::width(Self) -> Double
+
+pub struct ShapedLineCursor {
+  line : ShapedLine
+  state : @ref.Ref[CursorState]
+  unordered_remainder : @ref.Ref[ShapedLine?]
+}
+pub fn ShapedLineCursor::take_until(Self, Int32) -> ShapedLine
+pub fn ShapedLineCursor::validate(Self, Int32) -> Bool
+pub fn ShapedLineCursor::x_offset(Self) -> Double
 
 #derive(Eq)
 pub(all) struct ShapedRun {
