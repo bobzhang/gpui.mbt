@@ -159,6 +159,8 @@ fn main {
     run_subscription_set(rows)
   } else if family == "elements-a11y" {
     run_elements_a11y(rows)
+  } else if family == "line-split" {
+    run_line_split(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
