@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'tests/conformance'
-FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop', 'color-hex', 'util-rounding', 'keymap-context', 'keymap-bindings', 'platform-window', 'rgba-float', 'line-wrapper', 'line-wrap-assertions', 'subscription-set', 'elements-a11y', 'line-split', 'line-layout')
+FAMILIES = ('bounds-intersects', 'bounds-join', 'bounds-contains', 'pixels-to-i32', 'app-entity', 'tab-stop', 'color-hex', 'util-rounding', 'keymap-context', 'keymap-bindings', 'platform-window', 'rgba-float', 'line-wrapper', 'line-wrap-assertions', 'subscription-set', 'elements-a11y', 'line-split', 'line-layout', 'color-background')
 TARGETS = ('js', 'native', 'wasm', 'wasm-gc')
 
 
@@ -55,7 +55,7 @@ def valid(family, value):
         if isinstance(value, list):
             return all(type(item) in (int, float) for item in value)
         return (isinstance(value, dict) and bool(value) and all(
-            isinstance(item, list) for item in value.values()))
+            isinstance(item, (list, bool, int, float)) for item in value.values()))
     if family == 'line-split':
         return (isinstance(value, dict) and bool(value) and all(
             isinstance(item, (str, bool, int, float))
@@ -104,6 +104,17 @@ def valid(family, value):
             and type(boundary['ix']) is int
             and type(boundary['next_indent']) is int
             for boundary in value))
+    if family == 'color-background':
+        def hsla_ok(item):
+            return (isinstance(item, dict) and item.keys() == {'h', 's', 'l', 'a'}
+                    and all(type(value) in (int, float) and math.isfinite(value)
+                            for value in item.values()))
+        return (isinstance(value, dict)
+                and value.keys() == {'solid', 'opacity', 'solid_transparent',
+                                     'zero_transparent', 'transparent_background'}
+                and hsla_ok(value['solid']) and hsla_ok(value['opacity'])
+                and all(type(value[key]) is bool for key in
+                        ('solid_transparent', 'zero_transparent', 'transparent_background')))
     if family == 'rgba-float':
         return (isinstance(value, dict)
                 and value.keys() == {'red', 'green', 'blue', 'alpha'}
@@ -264,7 +275,7 @@ def oracle(data, family, manifest):
 
 def fixture(data, family):
     manifest = decode((data / f'{family}.json').read_bytes())
-    if family in ('tab-stop', 'color-hex', 'util-rounding', 'keymap-context', 'keymap-bindings', 'platform-window', 'rgba-float', 'line-wrapper', 'line-wrap-assertions', 'subscription-set', 'elements-a11y', 'line-split', 'line-layout'):
+    if family in ('tab-stop', 'color-hex', 'util-rounding', 'keymap-context', 'keymap-bindings', 'platform-window', 'rgba-float', 'line-wrapper', 'line-wrap-assertions', 'subscription-set', 'elements-a11y', 'line-split', 'line-layout', 'color-background'):
         required = {'source_revision', 'upstream_tests', 'cases_sha256',
                     'reference_sha256', 'oracle'}
     else:
@@ -280,7 +291,15 @@ def fixture(data, family):
     if not isinstance(cases, list) or not cases:
         raise ValueError('empty or invalid case list')
     ids = []
-    if family == 'line-layout':
+    if family == 'color-background':
+        for case in cases:
+            if (not case.keys() >= {'id', 'upstream_test', 'color', 'opacity', 'expected'}
+                    or not isinstance(case['id'], str) or not case['id']
+                    or not isinstance(case['color'], list) or len(case['color']) != 4
+                    or not valid('color-background', case['expected'])):
+                raise ValueError(f'invalid case: {case}')
+            ids.append(case['id'])
+    elif family == 'line-layout':
         for case in cases:
             if (not case.keys() >= {'id', 'upstream_test', 'op', 'expected'}
                     or not isinstance(case['id'], str) or not case['id']
@@ -426,7 +445,7 @@ def fixture(data, family):
         row = decode(line)
         key = row.pop('id')
         field = 'i32' if family == 'pixels-to-i32' else family.removeprefix('bounds-')
-        if family in ('util-rounding', 'keymap-context', 'keymap-bindings', 'platform-window', 'rgba-float', 'line-wrapper', 'line-wrap-assertions', 'subscription-set', 'elements-a11y', 'line-split', 'line-layout'):
+        if family in ('util-rounding', 'keymap-context', 'keymap-bindings', 'platform-window', 'rgba-float', 'line-wrapper', 'line-wrap-assertions', 'subscription-set', 'elements-a11y', 'line-split', 'line-layout', 'color-background'):
             value = row['value']
         else:
             value = row[field] if family not in ('bounds-join', 'tab-stop', 'color-hex') and row.keys() == {field} else row

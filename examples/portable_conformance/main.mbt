@@ -163,6 +163,8 @@ fn main {
     run_line_split(rows)
   } else if family == "line-layout" {
     run_line_layout(rows)
+  } else if family == "color-background" {
+    run_color_background(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

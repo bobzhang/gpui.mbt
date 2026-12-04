@@ -78,6 +78,14 @@ pub fn FloatColor::alpha(self : FloatColor) -> Double {
 }
 
 ///|
+
+///|
+/// The alpha channel, named like the upstream `Rgba::a` field for parity probes.
+pub fn FloatColor::a(self : FloatColor) -> Double {
+  self.alpha
+}
+
+///|
 pub fn FloatColor::is_opaque(self : FloatColor) -> Bool {
   self.alpha == 1.0
 }
