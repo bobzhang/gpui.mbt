@@ -375,11 +375,12 @@ def fixture(data, family):
             ids.append(case['id'])
     elif family == 'color-background':
         for case in cases:
-            ok_keys = case.keys() >= {'id', 'upstream_test', 'op', 'expected'}
+            op = case.get('op', 'solid')
+            ok_keys = case.keys() >= {'id', 'upstream_test', 'expected'}
             solid_ok = ('color' not in case
                         or (isinstance(case.get('color'), list) and len(case['color']) == 4))
             if (not ok_keys or not isinstance(case['id'], str) or not case['id']
-                    or case['op'] not in ('solid', 'gradient') or not solid_ok
+                    or op not in ('solid', 'gradient') or not solid_ok
                     or not valid('color-background', case['expected'])):
                 raise ValueError(f'invalid case: {case}')
             ids.append(case['id'])
