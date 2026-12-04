@@ -4,6 +4,7 @@ import {
   "f4ah6o/gpui/keymap",
   "f4ah6o/gpui/layout",
   "f4ah6o/gpui/platform",
+  "f4ah6o/gpui/text_layout",
   "f4ah6o/gpui/primitives",
   "moonbitlang/core/double",
   "moonbitlang/core/env",

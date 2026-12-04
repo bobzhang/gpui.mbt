@@ -22,6 +22,9 @@ type ColorCase
 type Counter
 
 #derive(@json.FromJson)
+type ElementSpec
+
+#derive(@json.FromJson)
 type EntityCase
 
 type EntityProbe
@@ -54,6 +57,12 @@ type TabStopTree
 
 #derive(@json.FromJson)
 type UtilCase
+
+#derive(@json.FromJson)
+type WrapCase
+
+#derive(@json.FromJson)
+type WrapFragment
 
 // Type aliases
 

@@ -11,6 +11,12 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq)
+pub(all) struct Boundary {
+  ix : Int32
+  next_indent : Int32
+}
+
 pub struct CaretGeometry {
   // private fields
 }
@@ -19,6 +25,25 @@ pub fn CaretGeometry::new(Int32, Bool, @primitives.Rect, @primitives.Rect) -> Re
 pub fn CaretGeometry::strong(Self) -> @primitives.Rect
 pub fn CaretGeometry::utf16_offset(Self) -> Int32
 pub fn CaretGeometry::weak(Self) -> @primitives.Rect
+
+#derive(Eq)
+pub(all) enum IndentAdjustment {
+  NoIndent
+  SameIndent
+  ExtraColumns(Int32)
+}
+pub fn IndentAdjustment::default() -> Self
+
+pub(all) enum LineFragment {
+  Text(String)
+  Element(Double, Int32)
+}
+
+pub struct LineWrapper {
+  width_of : (Char) -> Double
+}
+pub fn LineWrapper::with_char_width((Char) -> Double) -> Self
+pub fn LineWrapper::wrap_line(Self, Array[LineFragment], Double, IndentAdjustment) -> Array[Boundary]
 
 pub struct TextHit {
   // private fields
