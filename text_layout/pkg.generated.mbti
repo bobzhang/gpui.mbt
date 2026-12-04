@@ -7,6 +7,7 @@ import {
 }
 
 // Values
+pub fn truncate_runs(Array[TextRun], Int32, Int32, String, TruncateFrom) -> Array[TextRun]
 
 // Errors
 

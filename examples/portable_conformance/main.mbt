@@ -157,6 +157,8 @@ fn main {
     run_line_wrapper(rows)
   } else if family == "subscription-set" {
     run_subscription_set(rows)
+  } else if family == "elements-a11y" {
+    run_elements_a11y(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

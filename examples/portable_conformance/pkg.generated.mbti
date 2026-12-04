@@ -11,6 +11,9 @@ import {
 
 // Types and methods
 #derive(@json.FromJson)
+type A11yCase
+
+#derive(@json.FromJson)
 type BindingSpec
 
 #derive(@json.FromJson)

@@ -160,6 +160,14 @@ pub struct NodeSpec {
   priv actions : Array[AccessibilityAction]
   priv value : String?
   priv selection : AccessibilityTextSelection?
+  priv author_id : String?
+  priv aria_label : String?
+  priv aria_value : String?
+  priv placeholder : String?
+  priv numeric_value : Double?
+  priv min_numeric_value : Double?
+  priv max_numeric_value : Double?
+  priv numeric_value_step : Double?
 }
 
 ///|
@@ -182,7 +190,103 @@ pub fn NodeSpec::new(
     actions: [],
     value: None,
     selection: None,
+    author_id: None,
+    aria_label: None,
+    aria_value: None,
+    placeholder: None,
+    numeric_value: None,
+    min_numeric_value: None,
+    max_numeric_value: None,
+    numeric_value_step: None,
   }
+}
+
+///|
+/// Author-provided accessibility id projected to the platform.
+pub fn NodeSpec::with_author_id(
+  self : NodeSpec,
+  author_id : String,
+) -> NodeSpec {
+  { ..self, author_id: Some(author_id), }
+}
+
+///|
+/// Human-readable label overriding the node name where the platform allows it.
+pub fn NodeSpec::with_aria_label(self : NodeSpec, label : String) -> NodeSpec {
+  { ..self, aria_label: Some(label), }
+}
+
+///|
+/// Accessible value text for controls whose value is not the semantic text value.
+pub fn NodeSpec::with_aria_value(self : NodeSpec, value : String) -> NodeSpec {
+  { ..self, aria_value: Some(value), }
+}
+
+///|
+/// Placeholder text for an input control.
+pub fn NodeSpec::with_placeholder(
+  self : NodeSpec,
+  placeholder : String,
+) -> NodeSpec {
+  { ..self, placeholder: Some(placeholder), }
+}
+
+///|
+/// Numeric value and bounds for range-like controls.
+pub fn NodeSpec::with_numeric_value(
+  self : NodeSpec,
+  value : Double,
+  minimum : Double,
+  maximum : Double,
+  step : Double,
+) -> NodeSpec {
+  {
+    ..self,
+    numeric_value: Some(value),
+    min_numeric_value: Some(minimum),
+    max_numeric_value: Some(maximum),
+    numeric_value_step: Some(step),
+  }
+}
+
+///|
+pub fn NodeSpec::author_id(self : NodeSpec) -> String? {
+  self.author_id
+}
+
+///|
+pub fn NodeSpec::aria_label(self : NodeSpec) -> String? {
+  self.aria_label
+}
+
+///|
+pub fn NodeSpec::aria_value(self : NodeSpec) -> String? {
+  self.aria_value
+}
+
+///|
+pub fn NodeSpec::placeholder(self : NodeSpec) -> String? {
+  self.placeholder
+}
+
+///|
+pub fn NodeSpec::numeric_value(self : NodeSpec) -> Double? {
+  self.numeric_value
+}
+
+///|
+pub fn NodeSpec::min_numeric_value(self : NodeSpec) -> Double? {
+  self.min_numeric_value
+}
+
+///|
+pub fn NodeSpec::max_numeric_value(self : NodeSpec) -> Double? {
+  self.max_numeric_value
+}
+
+///|
+pub fn NodeSpec::numeric_value_step(self : NodeSpec) -> Double? {
+  self.numeric_value_step
 }
 
 ///|
@@ -277,6 +381,14 @@ pub struct SemanticNode {
   priv actions : Array[AccessibilityAction]
   priv value : String?
   priv selection : AccessibilityTextSelection?
+  priv author_id : String?
+  priv aria_label : String?
+  priv aria_value : String?
+  priv placeholder : String?
+  priv numeric_value : Double?
+  priv min_numeric_value : Double?
+  priv max_numeric_value : Double?
+  priv numeric_value_step : Double?
 }
 
 ///|
@@ -287,6 +399,46 @@ pub fn SemanticNode::id(self : SemanticNode) -> NodeId {
 ///|
 pub fn SemanticNode::parent(self : SemanticNode) -> NodeId? {
   self.parent
+}
+
+///|
+pub fn SemanticNode::author_id(self : SemanticNode) -> String? {
+  self.author_id
+}
+
+///|
+pub fn SemanticNode::aria_label(self : SemanticNode) -> String? {
+  self.aria_label
+}
+
+///|
+pub fn SemanticNode::aria_value(self : SemanticNode) -> String? {
+  self.aria_value
+}
+
+///|
+pub fn SemanticNode::placeholder(self : SemanticNode) -> String? {
+  self.placeholder
+}
+
+///|
+pub fn SemanticNode::numeric_value(self : SemanticNode) -> Double? {
+  self.numeric_value
+}
+
+///|
+pub fn SemanticNode::min_numeric_value(self : SemanticNode) -> Double? {
+  self.min_numeric_value
+}
+
+///|
+pub fn SemanticNode::max_numeric_value(self : SemanticNode) -> Double? {
+  self.max_numeric_value
+}
+
+///|
+pub fn SemanticNode::numeric_value_step(self : SemanticNode) -> Double? {
+  self.numeric_value_step
 }
 
 ///|
@@ -620,6 +772,14 @@ pub fn AccessibilityModel::publish(
             actions: copy_actions(spec.actions),
             value: spec.value,
             selection: spec.selection,
+            author_id: spec.author_id,
+            aria_label: spec.aria_label,
+            aria_value: spec.aria_value,
+            placeholder: spec.placeholder,
+            numeric_value: spec.numeric_value,
+            min_numeric_value: spec.min_numeric_value,
+            max_numeric_value: spec.max_numeric_value,
+            numeric_value_step: spec.numeric_value_step,
           })
         }
         index += 1

@@ -667,7 +667,11 @@ pub fn LineWrapper::truncation_range(
 }
 
 ///|
-fn truncate_runs(
+
+///|
+/// Split styled runs for a removed byte range, keeping the affix on the run
+/// adjacent to the cut.
+pub fn truncate_runs(
   runs : Array[TextRun],
   removed_start : Int32,
   removed_end : Int32,
