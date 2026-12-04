@@ -28,6 +28,25 @@ pub fn CaretGeometry::utf16_offset(Self) -> Int32
 pub fn CaretGeometry::weak(Self) -> @primitives.Rect
 
 #derive(Eq)
+pub(all) struct DecorationRun {
+  len : Int32
+  color : Int32
+  background_color : Int32?
+  underline : Bool
+  strikethrough : Bool
+}
+
+#derive(Eq)
+pub(all) struct Glyph {
+  id : Int32
+  x : Double
+  y : Double
+  index : Int32
+  is_emoji : Bool
+}
+pub fn Glyph::new(Int32, Double, Double, Int32) -> Self
+
+#derive(Eq)
 pub(all) enum IndentAdjustment {
   NoIndent
   SameIndent
@@ -40,6 +59,19 @@ pub(all) enum LineFragment {
   Element(Double, Int32)
 }
 
+#derive(Eq)
+pub(all) struct LineLayout {
+  font_size : Double
+  width : Double
+  ascent : Double
+  descent : Double
+  len : Int32
+  runs : Array[ShapedRun]
+}
+pub fn LineLayout::new(Double, Double, Double, Double, Int32, Array[ShapedRun]) -> Self
+pub fn LineLayout::split_at(Self, Int32) -> (Self, Self)
+pub fn LineLayout::x_for_index(Self, Int32) -> Double
+
 pub struct LineWrapper {
   width_of : (Char) -> Double
 }
@@ -48,6 +80,25 @@ pub fn LineWrapper::truncate_wrapped_line(Self, String, Double, Int32, String, A
 pub fn LineWrapper::truncation_range(Self, String, Double, String, TruncateFrom) -> (Int32, Int32)?
 pub fn LineWrapper::with_char_width((Char) -> Double) -> Self
 pub fn LineWrapper::wrap_line(Self, Array[LineFragment], Double, IndentAdjustment) -> Array[Boundary]
+
+pub struct ShapedLine {
+  layout : LineLayout
+  text : String
+  decorations : Array[DecorationRun]
+}
+pub fn ShapedLine::decorations(Self) -> Array[DecorationRun]
+pub fn ShapedLine::layout(Self) -> LineLayout
+pub fn ShapedLine::len(Self) -> Int32
+pub fn ShapedLine::new(LineLayout, String, Array[DecorationRun]) -> Self
+pub fn ShapedLine::split_at(Self, Int32) -> (Self, Self)
+pub fn ShapedLine::text(Self) -> String
+pub fn ShapedLine::width(Self) -> Double
+
+#derive(Eq)
+pub(all) struct ShapedRun {
+  font_id : Int32
+  glyphs : Array[Glyph]
+}
 
 pub struct TextHit {
   // private fields
