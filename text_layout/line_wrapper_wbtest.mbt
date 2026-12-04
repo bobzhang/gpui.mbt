@@ -24,3 +24,26 @@ test "line wrapper wraps text and reports continuation indents" {
   )
   assert_eq(elements.map(fn(boundary) { boundary.ix }), [6, 11, 12, 18])
 }
+
+///|
+test "line wrapper trims, truncates, and splits styled runs" {
+  let wrapper = LineWrapper::with_char_width(fn(_ch) { 9.6 })
+  let (text, runs) = wrapper.truncate_line(
+    "abcdefghijkl",
+    70.0,
+    "…",
+    [TextRun::new(4, 0), TextRun::new(4, 1), TextRun::new(4, 2)],
+    End,
+  )
+  assert_eq(text, "abcdef…")
+  assert_eq(runs.map(fn(run) { run.len }), [4, 5])
+  let (wrapped, _) = wrapper.truncate_wrapped_line(
+    "aa bbb cccccc",
+    72.0,
+    2,
+    "…",
+    [TextRun::new(13, 0)],
+    End,
+  )
+  assert_eq(wrapped, "aa bbb cccccc")
+}

@@ -16,9 +16,15 @@ struct ElementSpec {
 #derive(FromJson)
 struct WrapCase {
   id : String
-  fragments : Array[WrapFragment]
+  op : String
+  fragments : Array[WrapFragment]?
   width : Double
-  indent : String
+  indent : String?
+  text : String?
+  affix : String?
+  runs : Array[Int32]?
+  from : String?
+  max_lines : Int32?
 }
 
 ///|
@@ -27,38 +33,81 @@ fn run_line_wrapper(rows : Array[Json]) -> Unit {
   for row in rows {
     let c : WrapCase = try! @json.from_json(row)
     guard !results.contains(c.id) else { abort("duplicate case id: \{c.id}") }
-    let fragments : Array[@text_layout.LineFragment] = []
-    for fragment in c.fragments {
-      match fragment.text {
-        Some(text) => fragments.push(@text_layout.LineFragment::Text(text))
-        None =>
-          match fragment.element {
-            Some(element) =>
-              fragments.push(
-                @text_layout.LineFragment::Element(
-                  element.width,
-                  element.len_utf8,
-                ),
-              )
-            None => abort("fragment without content")
-          }
+    let wrapper = @text_layout.LineWrapper::with_char_width(fn(ch) {
+      if ch.is_bmp() {
+        9.6
+      } else {
+        19.2
       }
-    }
-    let adjustment = match c.indent {
-      "none" => @text_layout.IndentAdjustment::NoIndent
-      "same" => @text_layout.IndentAdjustment::SameIndent
-      _ => abort("unsupported indent in \{c.id}")
-    }
-    let wrapper = @text_layout.LineWrapper::with_char_width(fn(_ch) { 9.6 })
-    let boundaries = wrapper
-      .wrap_line(fragments, c.width, adjustment)
-      .map(fn(boundary) {
+    })
+    let value = match c.op {
+      "wrap" => {
+        let fragments : Array[@text_layout.LineFragment] = []
+        for fragment in c.fragments.unwrap() {
+          match fragment.text {
+            Some(text) => fragments.push(@text_layout.LineFragment::Text(text))
+            None =>
+              match fragment.element {
+                Some(element) =>
+                  fragments.push(
+                    @text_layout.LineFragment::Element(
+                      element.width,
+                      element.len_utf8,
+                    ),
+                  )
+                None => abort("fragment without content")
+              }
+          }
+        }
+        let adjustment = match c.indent.unwrap() {
+          "none" => @text_layout.IndentAdjustment::NoIndent
+          "same" => @text_layout.IndentAdjustment::SameIndent
+          _ => abort("unsupported indent in \{c.id}")
+        }
+        Json::array(
+          wrapper
+          .wrap_line(fragments, c.width, adjustment)
+          .map(fn(boundary) {
+            Json::object({
+              "ix": Json::number(boundary.ix.to_double()),
+              "next_indent": Json::number(boundary.next_indent.to_double()),
+            })
+          }),
+        )
+      }
+      "truncate" | "truncate_wrapped" => {
+        let from = match c.from.unwrap() {
+          "start" => @text_layout.TruncateFrom::Start
+          "end" => @text_layout.TruncateFrom::End
+          "middle" => @text_layout.TruncateFrom::Middle
+          _ => abort("unsupported direction in \{c.id}")
+        }
+        let runs = c.runs
+          .unwrap()
+          .map(fn(len) { @text_layout.TextRun::new(len, 0) })
+        let affix = c.affix.unwrap()
+        let (text, adjusted) = if c.op == "truncate" {
+          wrapper.truncate_line(c.text.unwrap(), c.width, affix, runs, from)
+        } else {
+          wrapper.truncate_wrapped_line(
+            c.text.unwrap(),
+            c.width,
+            c.max_lines.unwrap(),
+            affix,
+            runs,
+            from,
+          )
+        }
         Json::object({
-          "ix": Json::number(boundary.ix.to_double()),
-          "next_indent": Json::number(boundary.next_indent.to_double()),
+          "text": Json::string(text),
+          "runs": Json::array(
+            adjusted.map(fn(run) { Json::number(run.len.to_double()) }),
+          ),
         })
-      })
-    results[c.id] = Json::array(boundaries)
+      }
+      _ => abort("unknown line wrapper operation")
+    }
+    results[c.id] = value
   }
   println(Json::object(results).stringify())
 }
