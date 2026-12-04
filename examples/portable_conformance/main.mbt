@@ -179,6 +179,8 @@ fn main {
     run_debug_overlay(rows)
   } else if family == "entity-map" {
     run_entity_map(rows)
+  } else if family == "platform-atlas" {
+    run_platform_atlas(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
