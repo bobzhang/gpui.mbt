@@ -25,6 +25,7 @@ struct WrapCase {
   runs : Array[Int32]?
   from : String?
   max_lines : Int32?
+  check_wrap : Bool?
 }
 
 ///|
@@ -62,7 +63,14 @@ fn run_line_wrapper(rows : Array[Json]) -> Unit {
         let adjustment = match c.indent.unwrap() {
           "none" => @text_layout.IndentAdjustment::NoIndent
           "same" => @text_layout.IndentAdjustment::SameIndent
-          _ => abort("unsupported indent in \{c.id}")
+          indent =>
+            match indent.strip_prefix("extra:") {
+              Some(columns) =>
+                @text_layout.IndentAdjustment::ExtraColumns(
+                  try! @string.parse_int64(columns),
+                )
+              None => abort("unsupported indent in \{c.id}")
+            }
         }
         Json::array(
           wrapper
@@ -98,12 +106,27 @@ fn run_line_wrapper(rows : Array[Json]) -> Unit {
             from,
           )
         }
-        Json::object({
-          "text": Json::string(text),
-          "runs": Json::array(
-            adjusted.map(fn(run) { Json::number(run.len.to_double()) }),
+        let fields : Map[String, Json] = Map([
+          ("text", Json::string(text)),
+          (
+            "runs",
+            Json::array(
+              adjusted.map(fn(run) { Json::number(run.len.to_double()) }),
+            ),
           ),
-        })
+        ])
+        if c.check_wrap == Some(true) {
+          let count = wrapper
+            .wrap_line(
+              [@text_layout.LineFragment::Text(text)],
+              c.width,
+              @text_layout.IndentAdjustment::SameIndent,
+            )
+            .length() +
+            1
+          fields["wrap_count"] = Json::number(count.to_double())
+        }
+        Json::object(fields)
       }
       _ => abort("unknown line wrapper operation")
     }
