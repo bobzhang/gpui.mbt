@@ -45,6 +45,73 @@ fn max_indent() -> Int32 {
 }
 
 ///|
+fn first_code(text : String, offset : Int32, len : Int32) -> Int32 {
+  for ch in byte_slice(text, offset, offset + len) {
+    return ch.to_int()
+  }
+  return 0
+}
+
+///|
+fn utf16_units(ch : Char) -> Int32 {
+  if ch.is_bmp() {
+    1
+  } else {
+    2
+  }
+}
+
+///|
+/// Slice by UTF-8 byte boundaries. MoonBit string indexing uses UTF-16 code
+/// units, so byte offsets recorded by the upstream API must be translated.
+fn byte_slice(text : String, start_byte : Int32, end_byte : Int32) -> String {
+  let total = byte_length(text)
+  let start = if start_byte < 0 {
+    0
+  } else if start_byte > total {
+    total
+  } else {
+    start_byte
+  }
+  let end = if end_byte < 0 {
+    0
+  } else if end_byte > total {
+    total
+  } else {
+    end_byte
+  }
+  if start >= end {
+    return ""
+  }
+  let mut byte_offset = 0
+  let mut start_unit : Int32? = None
+  let mut end_unit = 0
+  for ch in text {
+    if byte_offset == start {
+      start_unit = Some(end_unit)
+    }
+    byte_offset = byte_offset + utf8_len(ch)
+    end_unit = end_unit + utf16_units(ch)
+    if byte_offset == end {
+      break
+    }
+  }
+  match start_unit {
+    Some(start) => text[start:end_unit].to_owned()
+    None => ""
+  }
+}
+
+///|
+fn byte_length(text : String) -> Int32 {
+  let mut length = 0
+  for ch in text {
+    length = length + utf8_len(ch)
+  }
+  length
+}
+
+///|
 fn utf8_len(ch : Char) -> Int32 {
   let code = ch.to_int()
   if code < 0x80 {
@@ -257,4 +324,418 @@ pub fn LineWrapper::wrap_line(
     }
   }
   boundaries
+}
+
+///|
+/// The direction a truncated line keeps.
+#derive(Eq)
+pub(all) enum TruncateFrom {
+  Start
+  End
+  Middle
+}
+
+///|
+/// A styled run of bytes in a line.
+#derive(Eq)
+pub(all) struct TextRun {
+  len : Int32
+  style : Int32
+}
+
+///|
+pub fn TextRun::new(len : Int32, style : Int32) -> TextRun {
+  { len, style, }
+}
+
+///|
+fn graphemes(text : String) -> Array[(Int32, Int32)] {
+  let result : Array[(Int32, Int32)] = []
+  let mut offset = 0
+  for ch in text {
+    let len = utf8_len(ch)
+    result.push((offset, len))
+    offset = offset + len
+  }
+  result
+}
+
+///|
+fn trim_truncation_end(text : String) -> String {
+  let all = graphemes(text)
+  let mut end = 0
+  for i = all.length() - 1; i >= 0; i = i - 1 {
+    let (offset, len) = all[i]
+    let grapheme = byte_slice(text, offset, offset + len)
+    let mut printable = false
+    for ch in grapheme {
+      if !(ch == ' ' ||
+        ch == '\t' ||
+        ch == '\n' ||
+        ch == '\r' ||
+        ch == ',' ||
+        ch == '.' ||
+        ch == '!' ||
+        ch == '?' ||
+        ch == ';' ||
+        ch == ':' ||
+        ch == '-' ||
+        ch == '_' ||
+        ch == '(' ||
+        ch == ')' ||
+        ch == '[' ||
+        ch == ']' ||
+        ch == '{' ||
+        ch == '}' ||
+        ch == '\'' ||
+        ch == '"' ||
+        ch == '/' ||
+        ch == '\\' ||
+        ch == '@' ||
+        ch == '#' ||
+        ch == '$' ||
+        ch == '%' ||
+        ch == '^' ||
+        ch == '&' ||
+        ch == '*' ||
+        ch == '+' ||
+        ch == '=' ||
+        ch == '~' ||
+        ch == '`' ||
+        ch == '|' ||
+        ch == '<' ||
+        ch == '>' ||
+        ch == '…' ||
+        ch == '\u{00a0}') {
+        printable = true
+      }
+    }
+    if printable {
+      end = offset + len
+      break
+    }
+  }
+  byte_slice(text, 0, end)
+}
+
+///|
+fn width_for_grapheme(
+  width_of : (Char) -> Double,
+  text : String,
+  offset : Int32,
+  len : Int32,
+) -> Double {
+  let mut width = 0.0
+  for ch in byte_slice(text, offset, offset + len) {
+    width = width + width_of(ch)
+  }
+  width
+}
+
+///|
+/// The byte range to remove for truncation, or `None` when the line fits.
+pub fn LineWrapper::truncation_range(
+  self : LineWrapper,
+  line : String,
+  truncate_width : Double,
+  truncation_affix : String,
+  from : TruncateFrom,
+) -> (Int32, Int32)? {
+  let width_of = self.width_of
+  let all = graphemes(line)
+  let mut width = 0.0
+  let mut suffix_width = 0.0
+  for ch in truncation_affix {
+    suffix_width = suffix_width + width_of(ch)
+  }
+  let mut truncate_ix = 0
+  match from {
+    Start => {
+      truncate_ix = byte_length(line)
+      for i = all.length() - 1; i >= 0; i = i - 1 {
+        let (offset, len) = all[i]
+        if width + suffix_width < truncate_width {
+          truncate_ix = offset + len
+        }
+        width = width + width_for_grapheme(width_of, line, offset, len)
+        if width.floor() > truncate_width {
+          return Some((0, truncate_ix))
+        }
+      }
+    }
+    End =>
+      for (offset, len) in all {
+        if width + suffix_width < truncate_width {
+          truncate_ix = offset
+        }
+        width = width + width_for_grapheme(width_of, line, offset, len)
+        if width.floor() > truncate_width {
+          let trimmed = trim_truncation_end(byte_slice(line, 0, truncate_ix))
+          return Some((byte_length(trimmed), byte_length(line)))
+        }
+      }
+    Middle => {
+      let mut total_width = 0.0
+      for ch in line {
+        total_width = total_width + width_of(ch)
+      }
+      if total_width <= truncate_width {
+        return None
+      }
+      let content_budget = truncate_width - suffix_width
+      if content_budget <= 0.0 {
+        return Some((0, byte_length(line)))
+      }
+      let front_budget = content_budget * (2.0 / 3.0)
+      let back_budget = content_budget - front_budget
+      let mut front_width = 0.0
+      let mut front_end_ix = 0
+      for (offset, len) in all {
+        let grapheme_width = width_for_grapheme(width_of, line, offset, len)
+        if front_width + grapheme_width > front_budget {
+          break
+        }
+        front_width = front_width + grapheme_width
+        front_end_ix = offset + len
+      }
+      let mut back_width = 0.0
+      let mut back_start_ix = byte_length(line)
+      for i = all.length() - 1; i >= 0; i = i - 1 {
+        let (offset, len) = all[i]
+        let grapheme_width = width_for_grapheme(width_of, line, offset, len)
+        if back_width + grapheme_width > back_budget {
+          break
+        }
+        back_width = back_width + grapheme_width
+        back_start_ix = offset
+      }
+      if front_end_ix >= back_start_ix {
+        return Some((0, byte_length(line)))
+      }
+      return Some((front_end_ix, back_start_ix))
+    }
+  }
+  None
+}
+
+///|
+fn truncate_runs(
+  runs : Array[TextRun],
+  removed_start : Int32,
+  removed_end : Int32,
+  affix : String,
+  from : TruncateFrom,
+) -> Array[TextRun] {
+  let affix_index = match from {
+    Start => if removed_end - 1 > 0 { removed_end - 1 } else { 0 }
+    End | Middle => removed_start
+  }
+  let result : Array[TextRun] = []
+  let mut run_start = 0
+  for run in runs {
+    let run_end = run_start + run.len
+    let mut prefix_len = if removed_start - run_start > 0 {
+      let candidate = removed_start - run_start
+      if candidate < run.len {
+        candidate
+      } else {
+        run.len
+      }
+    } else {
+      0
+    }
+    let mut suffix_len = if run_end - removed_end > 0 {
+      let candidate = run_end - removed_end
+      if candidate < run.len {
+        candidate
+      } else {
+        run.len
+      }
+    } else {
+      0
+    }
+    if run_start <= affix_index && affix_index < run_end {
+      if from == Start {
+        suffix_len = suffix_len + byte_length(affix)
+      } else {
+        prefix_len = prefix_len + byte_length(affix)
+      }
+    }
+    for len in [prefix_len, suffix_len] {
+      if len > 0 {
+        result.push({ len, style: run.style, })
+      }
+    }
+    run_start = run_end
+  }
+  result
+}
+
+///|
+/// Truncate one line to a width, returning the text and adjusted runs.
+pub fn LineWrapper::truncate_line(
+  self : LineWrapper,
+  line : String,
+  truncate_width : Double,
+  truncation_affix : String,
+  runs : Array[TextRun],
+  from : TruncateFrom,
+) -> (String, Array[TextRun]) {
+  match self.truncation_range(line, truncate_width, truncation_affix, from) {
+    Some((start, end)) => {
+      let result = byte_slice(line, 0, start) +
+        truncation_affix +
+        byte_slice(line, end, byte_length(line))
+      let adjusted = truncate_runs(runs, start, end, truncation_affix, from)
+      (result, adjusted)
+    }
+    None => (line, runs)
+  }
+}
+
+///|
+/// Truncate text to fit within `max_lines` wrapped lines.
+pub fn LineWrapper::truncate_wrapped_line(
+  self : LineWrapper,
+  text : String,
+  wrap_width : Double,
+  max_lines : Int32,
+  truncation_affix : String,
+  runs : Array[TextRun],
+  from : TruncateFrom,
+) -> (String, Array[TextRun]) {
+  if max_lines <= 1 || from == Start {
+    return self.truncate_line(
+      text,
+      wrap_width * max_lines.to_double(),
+      truncation_affix,
+      runs,
+      from,
+    )
+  }
+  if from == Middle {
+    return self.truncate_line(text, wrap_width, truncation_affix, runs, from)
+  }
+  let width_of = self.width_of
+  let space_width = width_of(' ')
+  let mut affix_width = 0.0
+  for ch in truncation_affix {
+    affix_width = affix_width + width_of(ch)
+  }
+  let all = graphemes(text)
+  let mut width = 0.0
+  let mut line = 0
+  let mut first_non_whitespace_ix : Int32? = None
+  let mut last_candidate_ix : Int32 = 0
+  let mut last_candidate_width = 0.0
+  let mut last_wrap_ix : Int32 = 0
+  let mut indent : Int32? = None
+  let mut truncate_ix : Int32 = 0
+  let mut previous_break = true
+  for (offset, len) in all {
+    let code = first_code(text, offset, len)
+    let is_break = previous_break && !is_closing_punctuation(code)
+    previous_break = is_break_after(code)
+    if code == 10 {
+      if line >= max_lines - 1 &&
+        !byte_slice(text, offset + len, byte_length(text)).trim().is_empty() {
+        let truncated = trim_truncation_end(byte_slice(text, 0, truncate_ix))
+        let result = truncated + truncation_affix
+        let adjusted = truncate_runs(
+          runs,
+          truncated.length(),
+          text.length(),
+          truncation_affix,
+          End,
+        )
+        return (result, adjusted)
+      }
+      line = line + 1
+      width = 0.0
+      first_non_whitespace_ix = None
+      last_candidate_ix = 0
+      last_candidate_width = 0.0
+      last_wrap_ix = offset + len
+      indent = None
+      truncate_ix = offset + len
+      continue
+    }
+    let grapheme_width = width_for_grapheme(width_of, text, offset, len)
+    if is_break && first_non_whitespace_ix != None {
+      last_candidate_ix = offset
+      last_candidate_width = width
+    }
+    if code != 32 && first_non_whitespace_ix == None {
+      first_non_whitespace_ix = Some(offset)
+    }
+    width = width + grapheme_width
+    if line < max_lines - 1 {
+      if width > wrap_width && offset > last_wrap_ix {
+        match (indent, first_non_whitespace_ix) {
+          (None, Some(first_nw)) => {
+            let candidate = first_nw - last_wrap_ix
+            indent = Some(
+              if candidate < max_indent() {
+                candidate
+              } else {
+                max_indent()
+              },
+            )
+          }
+          _ => ()
+        }
+        if last_candidate_ix > last_wrap_ix &&
+          width - last_candidate_width <= wrap_width {
+          last_wrap_ix = last_candidate_ix
+          width = width - last_candidate_width
+        } else {
+          last_wrap_ix = offset
+          width = grapheme_width
+        }
+        last_candidate_ix = 0
+        match indent {
+          Some(ind) => width = width + space_width * ind.to_double()
+          None => ()
+        }
+        line = line + 1
+        truncate_ix = last_wrap_ix
+        if line == max_lines - 1 {
+          let mut prefix_width = space_width *
+            (match indent {
+              Some(ind) => ind.to_double()
+              None => 0.0
+            })
+          for
+            (carried_offset, carried_len) in graphemes(
+              text[last_wrap_ix:offset + len].to_owned(),
+            ) {
+            let absolute = last_wrap_ix + carried_offset
+            let carried_width = width_for_grapheme(
+              width_of, text, absolute, carried_len,
+            )
+            prefix_width = prefix_width + carried_width
+            if prefix_width + affix_width > wrap_width {
+              break
+            }
+            truncate_ix = absolute + carried_len
+          }
+        }
+      }
+    } else if width + affix_width <= wrap_width {
+      truncate_ix = offset + len
+    }
+    if line >= max_lines - 1 && width > wrap_width {
+      let truncated = trim_truncation_end(byte_slice(text, 0, truncate_ix))
+      let result = truncated + truncation_affix
+      let adjusted = truncate_runs(
+        runs,
+        truncated.length(),
+        text.length(),
+        truncation_affix,
+        End,
+      )
+      return (result, adjusted)
+    }
+  }
+  (text, runs)
 }

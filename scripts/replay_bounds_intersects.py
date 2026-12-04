@@ -52,6 +52,11 @@ def valid(family, value):
     if family == 'keymap-context':
         return isinstance(value, (str, bool))
     if family == 'line-wrapper':
+        if isinstance(value, dict):
+            return (value.keys() == {'text', 'runs'}
+                    and isinstance(value['text'], str)
+                    and isinstance(value['runs'], list)
+                    and all(type(length) is int for length in value['runs']))
         return (isinstance(value, list) and all(
             isinstance(boundary, dict)
             and boundary.keys() == {'ix', 'next_indent'}
@@ -236,11 +241,27 @@ def fixture(data, family):
     ids = []
     if family == 'line-wrapper':
         for case in cases:
-            if (not case.keys() >= {'id', 'upstream_test', 'op', 'fragments', 'width', 'indent', 'expected'}
-                    or not isinstance(case['id'], str) or not case['id']
-                    or case['op'] != 'wrap'
-                    or not isinstance(case['fragments'], list)):
+            common = {'id', 'upstream_test', 'op', 'width', 'expected'}
+            if (not isinstance(case.get('id'), str) or not case['id']
+                    or not common <= case.keys()
+                    or not valid('line-wrapper', case['expected'])):
                 raise ValueError(f'invalid case: {case}')
+            if case['op'] == 'wrap':
+                if (not case.keys() >= {'fragments', 'indent'}
+                        or not isinstance(case['fragments'], list)):
+                    raise ValueError(f'invalid wrap case: {case}')
+            elif case['op'] in ('truncate', 'truncate_wrapped'):
+                required = {'text', 'affix', 'runs', 'from'}
+                if case['op'] == 'truncate_wrapped':
+                    required.add('max_lines')
+                if (not case.keys() >= required
+                        or not isinstance(case['text'], str)
+                        or not isinstance(case['affix'], str)
+                        or not isinstance(case['runs'], list)
+                        or case['from'] not in ('start', 'end', 'middle')):
+                    raise ValueError(f'invalid truncation case: {case}')
+            else:
+                raise ValueError(f'unknown line wrapper op: {case}')
             ids.append(case['id'])
     elif family == 'rgba-float':
         for case in cases:
