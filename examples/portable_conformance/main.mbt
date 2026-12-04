@@ -181,6 +181,8 @@ fn main {
     run_entity_map(rows)
   } else if family == "platform-atlas" {
     run_platform_atlas(rows)
+  } else if family == "profiler-window" {
+    run_profiler_window(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
