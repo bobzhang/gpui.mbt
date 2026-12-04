@@ -3,6 +3,7 @@ package "f4ah6o/gpui/accessibility"
 
 import {
   "f4ah6o/gpui/primitives",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -23,6 +24,53 @@ pub let max_value_units : Int32
 // Errors
 
 // Types and methods
+pub struct A11yFrameUpdate {
+  focus : Int32
+  active_descendant : Int32?
+}
+pub fn A11yFrameUpdate::active_descendant(Self) -> Int32?
+pub fn A11yFrameUpdate::focus(Self) -> Int32
+
+pub struct A11yNodeId {
+  value : Int32
+}
+pub fn A11yNodeId::new(Int32) -> Self
+
+pub struct A11yState {
+  enabled : Bool
+  active : Bool
+  nodes : A11yTreeBuilder
+  focusable : Array[Int32]
+  focus : @ref.Ref[Int32?]
+  active_descendant : @ref.Ref[Int32?]
+  claimed : @ref.Ref[Bool]
+}
+pub fn A11yState::end_frame(Self) -> A11yFrameUpdate
+pub fn A11yState::is_active(Self) -> Bool
+pub fn A11yState::is_enabled(Self) -> Bool
+pub fn A11yState::new(Bool, Bool) -> Self
+pub fn A11yState::pop_node(Self) -> Unit
+pub fn A11yState::push_node(Self, Int32) -> Bool
+pub fn A11yState::set_active_descendant(Self, Int32) -> Result[Unit, String]
+pub fn A11yState::set_focus(Self, Int32) -> Result[Unit, String]
+pub fn A11yState::set_focusable(Self, Int32) -> Unit
+
+pub struct A11yTreeBuilder {
+  stack : Array[Int32]
+  seen : Array[Int32]
+  focus : @ref.Ref[Int32?]
+  active_descendant : @ref.Ref[Int32?]
+  claimed : @ref.Ref[Bool]
+  root : Int32
+}
+pub fn A11yTreeBuilder::finalize(Self) -> A11yFrameUpdate
+pub fn A11yTreeBuilder::focus_is_ancestor_of_current(Self) -> Bool
+pub fn A11yTreeBuilder::new() -> Self
+pub fn A11yTreeBuilder::pop(Self) -> Unit
+pub fn A11yTreeBuilder::push(Self, Int32) -> Bool
+pub fn A11yTreeBuilder::set_active_descendant(Self, Int32) -> Result[Unit, String]
+pub fn A11yTreeBuilder::set_focus(Self, Int32) -> Result[Unit, String]
+
 #derive(Eq)
 pub(all) enum AccessibilityAction {
   Invoke

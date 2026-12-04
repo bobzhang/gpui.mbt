@@ -14,6 +14,9 @@ import {
 type A11yCase
 
 #derive(@json.FromJson)
+type A11yTreeCase
+
+#derive(@json.FromJson)
 type BackgroundCase
 
 #derive(@json.FromJson)
