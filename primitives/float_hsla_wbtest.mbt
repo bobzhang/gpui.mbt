@@ -63,3 +63,30 @@ test "hsla conversion handles achromatic and extreme lightness" {
   assert_true(hsla_close(gray.l, 0.5))
   assert_true(hsla_close(gray.a, 0.5))
 }
+
+///|
+test "hsla conversion distinguishes dominant and minimum channels" {
+  let red_mod_positive = match FloatColor::rgba(0.9, 0.6, 0.1, 1.0) {
+    Ok(color) => color.to_hsla()
+    Err(_) => abort("valid color rejected")
+  }
+  assert_true(hsla_close(red_mod_positive.h, 0.1041666666))
+  let blue_over_red = match FloatColor::rgba(0.7, 0.2, 0.9, 1.0) {
+    Ok(color) => color.to_hsla()
+    Err(_) => abort("valid color rejected")
+  }
+  assert_true(hsla_close(blue_over_red.h, 0.7857142857))
+  assert_true(hsla_close(blue_over_red.s, 0.7777777777))
+  let blue_below_red = match FloatColor::rgba(0.2, 0.8, 0.1, 1.0) {
+    Ok(color) => color.to_hsla()
+    Err(_) => abort("valid color rejected")
+  }
+  assert_true(hsla_close(blue_below_red.h, 0.3095238095))
+  assert_true(hsla_close(blue_below_red.s, 0.6363636363))
+  let green_above_blue = match FloatColor::rgba(0.8, 0.5, 0.2, 1.0) {
+    Ok(color) => color.to_hsla()
+    Err(_) => abort("valid color rejected")
+  }
+  assert_true(hsla_close(green_above_blue.h, 0.0833333333))
+  assert_true(hsla_close(green_above_blue.l, 0.5))
+}
