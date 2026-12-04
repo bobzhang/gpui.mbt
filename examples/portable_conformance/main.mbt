@@ -169,6 +169,8 @@ fn main {
     run_key_dispatch(rows)
   } else if family == "spring" {
     run_spring(rows)
+  } else if family == "a11y-tree" {
+    run_a11y_tree(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
