@@ -149,6 +149,8 @@ fn main {
     run_keymap_context(rows)
   } else if family == "keymap-bindings" {
     run_keymap_bindings(rows)
+  } else if family == "platform-window" {
+    run_platform_window(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
