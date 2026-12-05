@@ -223,6 +223,8 @@ fn main {
     run_app_state(rows)
   } else if family == "animation" {
     run_animation(rows)
+  } else if family == "window-touch" {
+    run_window_touch(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
