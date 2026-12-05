@@ -237,6 +237,8 @@ fn main {
     run_asset_cache(rows)
   } else if family == "animation-timeline" {
     run_animation_timeline(rows)
+  } else if family == "app-events" {
+    run_app_events(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
