@@ -243,6 +243,8 @@ fn main {
     run_frame_pacing(rows)
   } else if family == "frame-loop" {
     run_frame_loop(rows)
+  } else if family == "window-state" {
+    run_window_state(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
