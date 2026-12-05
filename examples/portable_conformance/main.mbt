@@ -251,6 +251,8 @@ fn main {
     run_list_scroll(rows)
   } else if family == "list-remeasure" {
     run_list_remeasure(rows)
+  } else if family == "list-insets" {
+    run_list_insets(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
