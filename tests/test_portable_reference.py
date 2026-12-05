@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_list_scroll_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'list-scroll')
+        self.assertEqual(len(cases), 12)
+        self.assertEqual(expected['test_follow_tail_stays_at_bottom_as_items_grow']
+                         ['after'], [7, 40])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('list-scroll', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_scroll_by_positive_and_negative_distance':
+                                    {'positive': [0, 0], 'negative': [0, 0],
+                                     'zero': [0, 0]}})
+        self.assertFalse(passed(mutated))
+
     def test_pixels_requires_integral_numbers(self):
         _, cases, expected = replay.fixture(replay.DATA, 'pixels-to-i32')
         self.assertEqual(len(cases), 7)
