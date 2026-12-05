@@ -575,6 +575,45 @@ pub fn JournalSnapshot::events_len(self : JournalSnapshot) -> Int32 {
 }
 
 ///|
+pub fn JournalSnapshot::events(self : JournalSnapshot) -> Array[JournalSpan] {
+  self.events.copy()
+}
+
+///|
+pub fn JournalSnapshot::small_polls(
+  self : JournalSnapshot,
+) -> Array[JournalPollSpan] {
+  self.small_polls.copy()
+}
+
+///|
+pub fn JournalSealer::interval_start_state(self : JournalSealer) -> UInt64 {
+  self.interval_start.val
+}
+
+///|
+pub fn JournalSealer::events_state(self : JournalSealer) -> Array[JournalSpan] {
+  self.events.copy()
+}
+
+///|
+pub fn JournalSealer::small_polls_state(
+  self : JournalSealer,
+) -> Array[JournalPollSpan] {
+  self.small_polls.copy()
+}
+
+///|
+pub fn JournalSealer::dropped_events_state(self : JournalSealer) -> UInt64 {
+  self.dropped_events.val
+}
+
+///|
+pub fn JournalSealer::is_discontinuous_state(self : JournalSealer) -> Bool {
+  self.discontinuous.val
+}
+
+///|
 pub fn JournalSnapshot::dropped_events(self : JournalSnapshot) -> UInt64 {
   self.dropped_events
 }
