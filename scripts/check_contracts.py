@@ -666,6 +666,7 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
         "controls/button": {"primitives", "element", "scene"},
         "controls/command_palette": {"text", "text_layout", "primitives", "element", "controls/text_field", "capability", "diagnostics", "scene"},
         "diagnostics": {"primitives"},
+    "animation": {"spring"},
         "core": {"primitives", "diagnostics"},
         "layout": {"primitives"},
         "scene": {"primitives"},
@@ -797,7 +798,7 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
         "examples/layout_playground": {"layout", "primitives"},
         "examples/browser_layout": {"examples/layout_playground"},
         # Four-target replay of pinned upstream recordings; no host layer.
-        "examples/portable_conformance": {"core", "element", "keymap", "layout", "platform", "primitives", "text_layout", "accessibility", "spring", "scene", "diagnostics", "gestures", "testing_support", "style"},
+        "examples/portable_conformance": {"core", "element", "keymap", "layout", "platform", "primitives", "text_layout", "accessibility", "spring", "scene", "diagnostics", "gestures", "testing_support", "style", "animation"},
         "examples/mcp_stdio": {"capability", "diagnostics", "mcp"},
     }
     required_runtime_packages = {

@@ -221,6 +221,8 @@ fn main {
     run_profiler_properties(rows)
   } else if family == "app-state" {
     run_app_state(rows)
+  } else if family == "animation" {
+    run_animation(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
