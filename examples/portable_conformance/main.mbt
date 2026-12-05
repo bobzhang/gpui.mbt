@@ -239,6 +239,8 @@ fn main {
     run_animation_timeline(rows)
   } else if family == "app-events" {
     run_app_events(rows)
+  } else if family == "frame-pacing" {
+    run_frame_pacing(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
