@@ -225,6 +225,8 @@ fn main {
     run_animation(rows)
   } else if family == "window-touch" {
     run_window_touch(rows)
+  } else if family == "window-underline" {
+    run_window_underline(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
