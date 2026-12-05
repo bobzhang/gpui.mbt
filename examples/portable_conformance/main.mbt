@@ -229,6 +229,8 @@ fn main {
     run_window_underline(rows)
   } else if family == "window-atlas" {
     run_window_atlas(rows)
+  } else if family == "list-query" {
+    run_list_query(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
