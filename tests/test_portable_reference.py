@@ -125,6 +125,29 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_keyboard_activation_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'keyboard-activation')
+        self.assertEqual(len(cases), 7)
+        self.assertEqual(expected['keyboard_activation_fires_click_on_same_element']
+                         ['clicks'], ['a'])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('keyboard-activation', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'keyboard_activation_does_not_leak_across_focus_change':
+                                    {'clicks': ['b']}})
+        self.assertFalse(passed(mutated))
+
+    def test_tooltip_state_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'tooltip-state')
+        self.assertEqual(len(cases), 7)
+        self.assertEqual(expected['tooltip_respects_custom_show_delay']['after'], 'visible')
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('tooltip-state', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'tooltip_waiting_for_show_is_cancelled_by_scroll':
+                                    {'state': 'visible'}})
+        self.assertFalse(passed(mutated))
+
     def test_list_insets_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'list-insets')
         self.assertEqual(len(cases), 7)

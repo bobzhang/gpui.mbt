@@ -253,6 +253,10 @@ fn main {
     run_list_remeasure(rows)
   } else if family == "list-insets" {
     run_list_insets(rows)
+  } else if family == "keyboard-activation" {
+    run_keyboard_activation(rows)
+  } else if family == "tooltip-state" {
+    run_tooltip_state(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
