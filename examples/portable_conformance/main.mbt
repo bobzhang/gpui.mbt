@@ -219,6 +219,8 @@ fn main {
     run_core_lifecycle(rows)
   } else if family == "profiler-properties" {
     run_profiler_properties(rows)
+  } else if family == "app-state" {
+    run_app_state(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
