@@ -201,6 +201,10 @@ fn main {
     run_text_system_model(rows)
   } else if family == "builder-helpers" {
     run_builder_helpers(rows)
+  } else if family == "journal-ring" {
+    run_journal_ring(rows)
+  } else if family == "svg-fonts" {
+    run_svg_fonts(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
