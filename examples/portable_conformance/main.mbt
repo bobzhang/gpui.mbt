@@ -207,6 +207,12 @@ fn main {
     run_svg_fonts(rows)
   } else if family == "journal-writer" {
     run_journal_writer(rows)
+  } else if family == "path-winding" {
+    run_path_winding(rows)
+  } else if family == "core-identity" {
+    run_core_identity(rows)
+  } else if family == "hang-boundaries" {
+    run_hang_boundaries(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
