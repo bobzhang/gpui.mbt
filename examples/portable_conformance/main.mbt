@@ -249,6 +249,8 @@ fn main {
     run_window_events(rows)
   } else if family == "list-scroll" {
     run_list_scroll(rows)
+  } else if family == "list-remeasure" {
+    run_list_remeasure(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
