@@ -94,6 +94,8 @@ pub struct JournalWriter {
   priv retained_since_boundary : Ref[Bool]
   priv small_polls : Ref[(UInt64, UInt64, UInt64, UInt64)?]
   priv entries : Array[JournalEntry]
+  priv suspended_clock : Ref[UInt64]
+  priv suspended_time : Ref[UInt64?]
 }
 
 ///|
@@ -107,6 +109,8 @@ pub fn JournalWriter::new() -> JournalWriter {
     retained_since_boundary: Ref(false),
     small_polls: Ref(None),
     entries: [],
+    suspended_clock: Ref(0UL),
+    suspended_time: Ref(Some(0UL)),
   }
 }
 
@@ -169,7 +173,104 @@ fn JournalWriter::record_entry(
 
 ///|
 pub fn JournalWriter::begin_turn(self : JournalWriter) -> Unit {
+  self.detect_suspend(self.suspended_clock.val)
   self.turn_depth.val = self.turn_depth.val + 1
+}
+
+///|
+pub fn JournalWriter::turn_depth(self : JournalWriter) -> Int32 {
+  self.turn_depth.val
+}
+
+///|
+pub fn JournalWriter::retained_since_boundary(self : JournalWriter) -> Bool {
+  self.retained_since_boundary.val
+}
+
+///|
+pub fn JournalWriter::pending_frame_count(self : JournalWriter) -> Int32 {
+  let mut count = 0
+  for window in self.windows.values() {
+    if window.dirty_at.val is Some(_) {
+      count += 1
+    }
+  }
+  count
+}
+
+///|
+pub fn JournalWriter::small_polls_pending(self : JournalWriter) -> Bool {
+  self.small_polls.val is Some(_)
+}
+
+///|
+pub fn JournalWriter::advance_test_suspended_time(
+  self : JournalWriter,
+  delta : UInt64,
+) -> Unit {
+  self.suspended_clock.val = self.suspended_clock.val + delta
+}
+
+///|
+fn JournalWriter::detect_suspend(self : JournalWriter, at : UInt64) -> Unit {
+  let current = self.suspended_clock.val
+  let previous = self.suspended_time.val
+  self.suspended_time.val = Some(current)
+  match previous {
+    Some(previous) =>
+      if current >= previous && current - previous >= 50000UL {
+        self.interrupt_measurements(at)
+      }
+    None => ()
+  }
+}
+
+///|
+fn JournalWriter::interrupt_measurements(
+  self : JournalWriter,
+  at : UInt64,
+) -> Unit {
+  self.record_entry(JPowerTransition(at))
+  self.power_changed_at.val = Some(at)
+  for window in self.windows.values() {
+    window.dirty_at.val = None
+  }
+}
+
+///|
+pub fn JournalWriter::power_interrupted_since(
+  self : JournalWriter,
+  start : UInt64,
+) -> Bool {
+  if self.power.val == 1 {
+    return true
+  }
+  match self.power_changed_at.val {
+    Some(at) => start <= at
+    None => false
+  }
+}
+
+///|
+/// Record a task poll the way the global recorder does: detect suspends,
+/// drop interrupted polls, fold short ones, then close the turn.
+pub fn JournalWriter::record_foreground_task_poll(
+  self : JournalWriter,
+  start : UInt64,
+  end : UInt64,
+) -> Unit {
+  self.detect_suspend(end)
+  if self.power_interrupted_since(start) {
+    self.end_turn(end)
+    return
+  }
+  if end >= start && end - start >= 100UL {
+    self.retained_since_boundary.val = true
+    self.record_entry(JTaskPoll(start, end))
+  } else {
+    self.fold_small_poll(start, end)
+  }
+  self.end_turn(end)
 }
 
 ///|
@@ -301,11 +402,8 @@ pub fn JournalWriter::power_transition(
     return
   }
   self.power.val = power
-  self.power_changed_at.val = Some(at)
-  for window in self.windows.values() {
-    window.dirty_at.val = None
-  }
-  self.record_entry(JPowerTransition(at))
+  self.suspended_time.val = Some(self.suspended_clock.val)
+  self.interrupt_measurements(at)
 }
 
 ///|
@@ -529,7 +627,8 @@ pub fn JournalSnapshot::occupancy_within(
       Some(until) => span.start.max(until)
       None => span.start
     }
-    occupied = occupied + (span.end - start)
+    occupied = occupied +
+      (if span.end > start { span.end - start } else { 0UL })
     merged_until = Some(
       match merged_until {
         Some(until) => until.max(span.end)
