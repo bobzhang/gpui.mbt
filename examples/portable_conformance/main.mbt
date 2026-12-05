@@ -247,6 +247,8 @@ fn main {
     run_window_state(rows)
   } else if family == "window-events" {
     run_window_events(rows)
+  } else if family == "list-scroll" {
+    run_list_scroll(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
