@@ -213,6 +213,10 @@ fn main {
     run_core_identity(rows)
   } else if family == "hang-boundaries" {
     run_hang_boundaries(rows)
+  } else if family == "app-harness" {
+    run_app_harness(rows)
+  } else if family == "core-lifecycle" {
+    run_core_lifecycle(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
