@@ -257,6 +257,8 @@ fn main {
     run_keyboard_activation(rows)
   } else if family == "tooltip-state" {
     run_tooltip_state(rows)
+  } else if family == "div-interaction" {
+    run_div_interaction(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
