@@ -235,6 +235,8 @@ fn main {
     run_image_fit(rows)
   } else if family == "asset-cache" {
     run_asset_cache(rows)
+  } else if family == "animation-timeline" {
+    run_animation_timeline(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
