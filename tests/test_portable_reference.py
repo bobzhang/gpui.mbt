@@ -125,6 +125,17 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_list_remeasure_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'list-remeasure')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(expected['test_remeasure']['after'], [2, 20])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('list-remeasure', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_remeasure_item_preserves_scroll_offset':
+                                    {'after': [5, 0]}})
+        self.assertFalse(passed(mutated))
+
     def test_list_scroll_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'list-scroll')
         self.assertEqual(len(cases), 12)
