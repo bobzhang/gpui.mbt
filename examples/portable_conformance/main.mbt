@@ -197,6 +197,10 @@ fn main {
     run_randomized_tree(rows)
   } else if family == "highlight-style" {
     run_highlight_style(rows)
+  } else if family == "text-system" {
+    run_text_system_model(rows)
+  } else if family == "builder-helpers" {
+    run_builder_helpers(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
