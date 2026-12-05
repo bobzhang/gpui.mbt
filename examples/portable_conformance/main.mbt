@@ -231,6 +231,10 @@ fn main {
     run_window_atlas(rows)
   } else if family == "list-query" {
     run_list_query(rows)
+  } else if family == "image-fit" {
+    run_image_fit(rows)
+  } else if family == "asset-cache" {
+    run_asset_cache(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
