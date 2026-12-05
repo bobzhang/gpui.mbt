@@ -227,6 +227,8 @@ fn main {
     run_window_touch(rows)
   } else if family == "window-underline" {
     run_window_underline(rows)
+  } else if family == "window-atlas" {
+    run_window_atlas(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
