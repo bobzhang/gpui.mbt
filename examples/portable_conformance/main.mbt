@@ -205,6 +205,8 @@ fn main {
     run_journal_ring(rows)
   } else if family == "svg-fonts" {
     run_svg_fonts(rows)
+  } else if family == "journal-writer" {
+    run_journal_writer(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
