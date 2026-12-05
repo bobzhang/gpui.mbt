@@ -1,6 +1,8 @@
 import {
   "f4ah6o/gpui/diagnostics",
   "f4ah6o/gpui/gestures",
+  "f4ah6o/gpui/testing_support",
+  "f4ah6o/gpui/style",
   "f4ah6o/gpui/scene",
   "f4ah6o/gpui/spring",
   "f4ah6o/gpui/core",
