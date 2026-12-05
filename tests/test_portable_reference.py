@@ -125,6 +125,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_div_interaction_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'div-interaction')
+        self.assertEqual(len(cases), 9)
+        self.assertEqual(expected['grid_cols_max_content_sizes_columns_to_their_content']
+                         ['origins'], [0, 100, 300])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('div-interaction', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_scrolls_to_an_item_requested_before_the_first_frame':
+                                    {'offset': 0}})
+        self.assertFalse(passed(mutated))
+
     def test_keyboard_activation_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'keyboard-activation')
         self.assertEqual(len(cases), 7)
