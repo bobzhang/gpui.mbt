@@ -259,6 +259,8 @@ fn main {
     run_tooltip_state(rows)
   } else if family == "div-interaction" {
     run_div_interaction(rows)
+  } else if family == "taffy-cache" {
+    run_taffy_cache(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
