@@ -241,6 +241,8 @@ fn main {
     run_app_events(rows)
   } else if family == "frame-pacing" {
     run_frame_pacing(rows)
+  } else if family == "frame-loop" {
+    run_frame_loop(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
