@@ -90,7 +90,7 @@ fn color_from_rgba(
   let h = if delta == 0.0 {
     0.0
   } else if max == r {
-    positive_mod((g - b) / delta, 6.0) / 6.0
+    @primitives.positive_mod((g - b) / delta, 6.0) / 6.0
   } else if max == g {
     ((b - r) / delta + 2.0) / 6.0
   } else {

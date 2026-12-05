@@ -771,6 +771,7 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
         "spring": {"primitives"},
     "gestures": set(),
     "testing_support": set(),
+    "style": {"primitives"},
         # Semantic capabilities are portable application-facing contracts. The
         # optional MCP adapter is a leaf above them and owns no domain state.
         "capability": {"core", "diagnostics"},
@@ -796,7 +797,7 @@ def validate_runtime_dependencies(root: Path) -> list[str]:
         "examples/layout_playground": {"layout", "primitives"},
         "examples/browser_layout": {"examples/layout_playground"},
         # Four-target replay of pinned upstream recordings; no host layer.
-        "examples/portable_conformance": {"core", "element", "keymap", "layout", "platform", "primitives", "text_layout", "accessibility", "spring", "scene", "diagnostics", "gestures", "testing_support"},
+        "examples/portable_conformance": {"core", "element", "keymap", "layout", "platform", "primitives", "text_layout", "accessibility", "spring", "scene", "diagnostics", "gestures", "testing_support", "style"},
         "examples/mcp_stdio": {"capability", "diagnostics", "mcp"},
     }
     required_runtime_packages = {

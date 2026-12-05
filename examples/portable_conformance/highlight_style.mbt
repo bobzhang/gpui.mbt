@@ -11,7 +11,7 @@ fn hs_round(value : Double) -> Double {
 }
 
 ///|
-fn hs_color_json(color : @primitives.HighlightColor) -> Json {
+fn hs_color_json(color : @style.HighlightColor) -> Json {
   Json::object({
     "h": Json::number(hs_round(color.h)),
     "s": Json::number(hs_round(color.s)),
@@ -21,16 +21,16 @@ fn hs_color_json(color : @primitives.HighlightColor) -> Json {
 }
 
 ///|
-fn hs_color_name(color : @primitives.HighlightColor) -> String {
-  if color == @primitives.HighlightColor::green() {
+fn hs_color_name(color : @style.HighlightColor) -> String {
+  if color == @style.HighlightColor::green() {
     "green"
-  } else if color == @primitives.HighlightColor::blue() {
+  } else if color == @style.HighlightColor::blue() {
     "blue"
-  } else if color == @primitives.HighlightColor::yellow() {
+  } else if color == @style.HighlightColor::yellow() {
     "yellow"
-  } else if color == @primitives.HighlightColor::red() {
+  } else if color == @style.HighlightColor::red() {
     "red"
-  } else if color == @primitives.HighlightColor::black() {
+  } else if color == @style.HighlightColor::black() {
     "black"
   } else {
     "other"
@@ -38,7 +38,7 @@ fn hs_color_name(color : @primitives.HighlightColor) -> String {
 }
 
 ///|
-fn hs_style_json(style : @primitives.HighlightStyle) -> Json {
+fn hs_style_json(style : @style.HighlightStyle) -> Json {
   Json::object({
     "color": match style.color {
       Some(color) => hs_color_json(color)
@@ -49,9 +49,9 @@ fn hs_style_json(style : @primitives.HighlightStyle) -> Json {
       None => Json::null()
     },
     "font_style": match style.font_style {
-      Some(@primitives.HighlightItalic) => Json::string("italic")
-      Some(@primitives.HighlightOblique) => Json::string("oblique")
-      Some(@primitives.HighlightNormal) => Json::string("normal")
+      Some(@style.HighlightItalic) => Json::string("italic")
+      Some(@style.HighlightOblique) => Json::string("oblique")
+      Some(@style.HighlightNormal) => Json::string("normal")
       None => Json::null()
     },
     "background_color": match style.background_color {
@@ -95,28 +95,28 @@ fn run_highlight_style(rows : Array[Json]) -> Unit {
     let c : HighlightStyleCase = try! @json.from_json(row)
     guard !results.contains(c.id) else { abort("duplicate case id: \{c.id}") }
     if c.op == "combine" {
-      let red = @primitives.HighlightColor::red()
-      let blue = @primitives.HighlightColor::blue()
-      let yellow = @primitives.HighlightColor::yellow()
-      let style_b = @primitives.highlight_style_full(
+      let red = @style.HighlightColor::red()
+      let blue = @style.HighlightColor::blue()
+      let yellow = @style.HighlightColor::yellow()
+      let style_b = @style.highlight_style_full(
         Some(red),
         Some(300.0),
-        Some(@primitives.HighlightItalic),
+        Some(@style.HighlightItalic),
         Some(yellow),
-        Some(@primitives.highlight_underline(2.0, Some(red), true)),
-        Some(@primitives.highlight_strikethrough(2.0, Some(blue))),
+        Some(@style.highlight_underline(2.0, Some(red), true)),
+        Some(@style.highlight_strikethrough(2.0, Some(blue))),
         Some(0.0),
       )
-      let style_d = @primitives.highlight_style_full(
+      let style_d = @style.highlight_style_full(
         Some(blue.with_alpha(0.7)),
         Some(800.0),
-        Some(@primitives.HighlightOblique),
-        Some(@primitives.HighlightColor::green()),
-        Some(@primitives.highlight_underline(4.0, None, false)),
-        Some(@primitives.highlight_strikethrough(4.0, Some(red))),
+        Some(@style.HighlightOblique),
+        Some(@style.HighlightColor::green()),
+        Some(@style.highlight_underline(4.0, None, false)),
+        Some(@style.highlight_strikethrough(4.0, Some(red))),
         Some(0.0),
       )
-      let empty = @primitives.HighlightStyle::default()
+      let empty = @style.HighlightStyle::default()
       results[c.id] = Json::object({
         "empty_default": Json::boolean(empty.highlight(empty).is_default()),
         "empty_then_style": hs_style_json(empty.highlight(style_b)),
@@ -124,23 +124,21 @@ fn run_highlight_style(rows : Array[Json]) -> Unit {
         "blended": hs_style_json(style_b.highlight(style_d)),
       })
     } else if c.op == "merge" {
-      let green = @primitives.HighlightStyle::from_color(
-        @primitives.HighlightColor::green(),
+      let green = @style.HighlightStyle::from_color(
+        @style.HighlightColor::green(),
       )
-      let bold = @primitives.HighlightStyle::from_weight(700.0)
-      let yellow = @primitives.HighlightStyle::from_color(
-        @primitives.HighlightColor::yellow(),
+      let bold = @style.HighlightStyle::from_weight(700.0)
+      let yellow = @style.HighlightStyle::from_color(
+        @style.HighlightColor::yellow(),
       )
-      let italic = @primitives.HighlightStyle::from_font_style(
-        @primitives.HighlightItalic,
+      let italic = @style.HighlightStyle::from_font_style(
+        @style.HighlightItalic,
       )
-      let blue = @primitives.HighlightStyle::from_color(
-        @primitives.HighlightColor::blue(),
+      let blue = @style.HighlightStyle::from_color(
+        @style.HighlightColor::blue(),
       )
-      let red = @primitives.HighlightStyle::from_color(
-        @primitives.HighlightColor::red(),
-      )
-      let segments = @primitives.combine_highlights(
+      let red = @style.HighlightStyle::from_color(@style.HighlightColor::red())
+      let segments = @style.combine_highlights(
         [(0, 5, green), (4, 10, bold), (15, 20, yellow)],
         [(2, 6, italic), (1, 3, blue), (21, 23, red)],
       )
@@ -160,16 +158,16 @@ fn run_highlight_style(rows : Array[Json]) -> Unit {
               None => Json::null()
             },
             "italic": Json::boolean(
-              style.font_style == Some(@primitives.HighlightItalic),
+              style.font_style == Some(@style.HighlightItalic),
             ),
           }),
         )
       }
       results[c.id] = Json::object({ "segments": Json::array(rows) })
     } else if c.op == "refine" {
-      let style = @primitives.RefinedStyle::new()
-      style.refine(@primitives.StyleRefinement::new().text_size(20.0))
-      style.refine(@primitives.StyleRefinement::new().font_weight(600.0))
+      let style = @style.RefinedStyle::new()
+      style.refine(@style.StyleRefinement::new().text_size(20.0))
+      style.refine(@style.StyleRefinement::new().font_weight(600.0))
       let text = style.text_style()
       results[c.id] = Json::object({
         "font_size": match text.font_size() {
