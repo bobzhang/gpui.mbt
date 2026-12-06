@@ -291,6 +291,8 @@ fn main {
     run_core_semantics(rows)
   } else if family == "core-async-image" {
     run_core_async_image(rows)
+  } else if family == "input-hot-reload" {
+    run_input_hot_reload(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
