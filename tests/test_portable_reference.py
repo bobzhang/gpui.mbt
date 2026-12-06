@@ -125,6 +125,20 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_window_paint_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'window-paint')
+        self.assertEqual(len(cases), 5)
+        self.assertEqual(
+            expected['test_nonempty_content_masks_keep_covering_fractional_edges']['scale2'],
+            {'left': 60, 'top': 80, 'right': 61, 'bottom': 81})
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('window-paint', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_underline_exclusions_preserve_helvetica_warning_edge':
+                                    {'bounds': [6, 48], 'point': [6, 27],
+                                     'first_column': 28, 'last_column': 47, 'count': 20}})
+        self.assertFalse(passed(mutated))
+
     def test_window_focus_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'window-focus')
         self.assertEqual(len(cases), 6)

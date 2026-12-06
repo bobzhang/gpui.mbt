@@ -265,6 +265,8 @@ fn main {
     run_native_view_state(rows)
   } else if family == "window-focus" {
     run_window_focus(rows)
+  } else if family == "window-paint" {
+    run_window_paint(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
