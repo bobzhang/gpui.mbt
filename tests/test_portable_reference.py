@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_animation_state_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'animation-state')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(
+            expected['test_capped_animation_hands_off_without_its_cap']['deltas'],
+            [0.0, 1.0, 0.0, 0.5])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('animation-state', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_sooner_step_replaces_the_pending_one':
+                                    {'deltas': [0.0, 0.1, 0.2, 0.3]}})
+        self.assertFalse(passed(mutated))
+
     def test_threaded_dispatcher_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'threaded-dispatcher')
         self.assertEqual(len(cases), 8)

@@ -275,6 +275,8 @@ fn main {
     run_input_preference(rows)
   } else if family == "threaded-dispatcher" {
     run_threaded_dispatcher(rows)
+  } else if family == "animation-state" {
+    run_animation_state(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
