@@ -287,6 +287,8 @@ fn main {
     run_svg_renderer_state(rows)
   } else if family == "svg-animation" {
     run_svg_animation(rows)
+  } else if family == "core-semantics" {
+    run_core_semantics(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
