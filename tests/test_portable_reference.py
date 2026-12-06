@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_svg_animation_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'svg-animation')
+        self.assertEqual(len(cases), 4)
+        self.assertEqual(
+            expected['test_timed_transformation_eases_each_value_separately']['half_scale'],
+            1.484375)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('svg-animation', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_scene_presents_as_often_as_its_least_capped_animation':
+                                    {'interval_ms': 100}})
+        self.assertFalse(passed(mutated))
+
     def test_svg_renderer_state_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'svg-renderer-state')
         self.assertEqual(len(cases), 8)
