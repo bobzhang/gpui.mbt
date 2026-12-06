@@ -125,6 +125,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_core_semantics_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'core-semantics')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(
+            expected['text_macro_id'], {'stable_equal': True, 'unstable_unequal': True})
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('core-semantics', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'endpoints_balance':
+                                    {'curves_nonempty': True, 'balanced': False}})
+        self.assertFalse(passed(mutated))
+
     def test_svg_animation_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'svg-animation')
         self.assertEqual(len(cases), 4)
