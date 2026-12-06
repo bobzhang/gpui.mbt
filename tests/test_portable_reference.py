@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_input_hot_reload_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'input-hot-reload')
+        self.assertEqual(len(cases), 4)
+        self.assertEqual(
+            expected['text_input_configuration_and_focus_state_are_forwarded_on_change']
+            ['configs'], [1, 2, 2, 3, 4])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('input-hot-reload', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_multi_modifier_gesture_does_not_dispatch_standalone_modifier_binding':
+                                    {'gesture_action': True, 'plain_action': True}})
+        self.assertFalse(passed(mutated))
+
     def test_core_async_image_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'core-async-image')
         self.assertEqual(len(cases), 7)
