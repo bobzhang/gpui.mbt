@@ -125,6 +125,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_div_gestures_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'div-gestures')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(
+            expected['scroll_handle_aligns_wide_children_to_left_edge']['offset_x'], -25)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('div-gestures', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'long_press_shows_tooltip_until_touch_ends':
+                                    {'states': ['visible', 'none', 'none']}})
+        self.assertFalse(passed(mutated))
+
     def test_animation_state_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'animation-state')
         self.assertEqual(len(cases), 6)
