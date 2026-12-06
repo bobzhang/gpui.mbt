@@ -277,6 +277,8 @@ fn main {
     run_threaded_dispatcher(rows)
   } else if family == "animation-state" {
     run_animation_state(rows)
+  } else if family == "div-gestures" {
+    run_div_gestures(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
