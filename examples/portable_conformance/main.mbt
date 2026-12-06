@@ -285,6 +285,8 @@ fn main {
     run_window_frame(rows)
   } else if family == "svg-renderer-state" {
     run_svg_renderer_state(rows)
+  } else if family == "svg-animation" {
+    run_svg_animation(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
