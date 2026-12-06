@@ -269,6 +269,10 @@ fn main {
     run_window_paint(rows)
   } else if family == "pending-input" {
     run_pending_input(rows)
+  } else if family == "modifier-observation" {
+    run_modifier_observation(rows)
+  } else if family == "input-preference" {
+    run_input_preference(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
