@@ -283,6 +283,8 @@ fn main {
     run_anchored_position(rows)
   } else if family == "window-frame" {
     run_window_frame(rows)
+  } else if family == "svg-renderer-state" {
+    run_svg_renderer_state(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

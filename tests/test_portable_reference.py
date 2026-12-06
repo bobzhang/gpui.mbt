@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_svg_renderer_state_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'svg-renderer-state')
+        self.assertEqual(len(cases), 8)
+        self.assertEqual(
+            expected['displacement_map_with_layer_wider_than_filter_region_does_not_panic']
+            ['alpha'], 255)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('svg-renderer-state', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'renders_parsed_svg_at_requested_size':
+                                    {'size': [24, 24]}})
+        self.assertFalse(passed(mutated))
+
     def test_window_frame_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'window-frame')
         self.assertEqual(len(cases), 3)
