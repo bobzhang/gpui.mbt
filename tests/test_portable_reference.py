@@ -125,6 +125,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_window_focus_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'window-focus')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(expected['test_fully_visible_bounds_preserve_layout_viewport']
+                         ['second'], {'x': 10, 'y': 60, 'width': 370, 'height': 390})
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('window-focus', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'auto_sized_window_root_fills_the_window':
+                                    {'size': [300, 200]}})
+        self.assertFalse(passed(mutated))
+
     def test_native_view_state_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'native-view-state')
         self.assertEqual(len(cases), 11)
