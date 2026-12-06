@@ -261,6 +261,8 @@ fn main {
     run_div_interaction(rows)
   } else if family == "taffy-cache" {
     run_taffy_cache(rows)
+  } else if family == "native-view-state" {
+    run_native_view_state(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

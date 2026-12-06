@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_native_view_state_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'native-view-state')
+        self.assertEqual(len(cases), 11)
+        self.assertEqual(
+            expected['mouse_reaches_a_native_view_only_where_nothing_blocks_it']['hits'],
+            ['native-1', None, None, 'native-1', None])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('native-view-state', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'native_view_is_drawn_in_paint_order':
+                                    {'labels': ['quads (1)', 'quads (1)']}})
+        self.assertFalse(passed(mutated))
+
     def test_taffy_cache_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'taffy-cache')
         self.assertEqual(len(cases), 10)
