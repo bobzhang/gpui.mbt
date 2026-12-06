@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_anchored_position_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'anchored-position')
+        self.assertEqual(len(cases), 4)
+        self.assertEqual(
+            expected['test_anchored_attach_moves_to_the_side_with_room']['origins'][1],
+            [352, 104])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('anchored-position', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_anchored_snaps_to_window':
+                                    {'origin': [100, 500], 'size': [200, 300]}})
+        self.assertFalse(passed(mutated))
+
     def test_div_gestures_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'div-gestures')
         self.assertEqual(len(cases), 6)

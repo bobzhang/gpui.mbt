@@ -279,6 +279,8 @@ fn main {
     run_animation_state(rows)
   } else if family == "div-gestures" {
     run_div_gestures(rows)
+  } else if family == "anchored-position" {
+    run_anchored_position(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
