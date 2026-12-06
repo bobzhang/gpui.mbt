@@ -125,6 +125,19 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_core_async_image_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'core-async-image')
+        self.assertEqual(len(cases), 7)
+        self.assertEqual(
+            expected['test_image_to_image_data_applies_exif_orientation']['size'], [16, 32])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('core-async-image', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_animated_webp_image_to_image_data_decodes_frames':
+                                    {'frames': 1, 'size': [1, 1],
+                                     'delay0': 100, 'delay1': 100}})
+        self.assertFalse(passed(mutated))
+
     def test_core_semantics_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'core-semantics')
         self.assertEqual(len(cases), 6)

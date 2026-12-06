@@ -289,6 +289,8 @@ fn main {
     run_svg_animation(rows)
   } else if family == "core-semantics" {
     run_core_semantics(rows)
+  } else if family == "core-async-image" {
+    run_core_async_image(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
