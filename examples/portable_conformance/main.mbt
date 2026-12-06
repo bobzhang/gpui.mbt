@@ -273,6 +273,8 @@ fn main {
     run_modifier_observation(rows)
   } else if family == "input-preference" {
     run_input_preference(rows)
+  } else if family == "threaded-dispatcher" {
+    run_threaded_dispatcher(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

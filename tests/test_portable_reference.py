@@ -125,6 +125,20 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_threaded_dispatcher_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'threaded-dispatcher')
+        self.assertEqual(len(cases), 8)
+        self.assertEqual(
+            expected['run_until_returns_at_readiness_despite_requeuing_main_work']
+            ['completed'], True)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('threaded-dispatcher', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'run_ready_main_tasks_advances_requeuing_work_one_batch_per_call':
+                                    {'first': True, 'first_count': 2,
+                                     'second': True, 'second_count': 2}})
+        self.assertFalse(passed(mutated))
+
     def test_modifier_observation_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'modifier-observation')
         self.assertEqual(len(cases), 6)
