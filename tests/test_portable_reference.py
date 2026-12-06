@@ -125,6 +125,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_taffy_cache_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'taffy-cache')
+        self.assertEqual(len(cases), 10)
+        self.assertEqual(expected['measured_leaf_is_measured_again_only_when_its_key_changes']
+                         ['measured'], [False, False, True, False, True])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('taffy-cache', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'evicted_nodes_do_not_accumulate_when_ids_change_every_frame':
+                                    {'equal': False, 'count': 64}})
+        self.assertFalse(passed(mutated))
+
     def test_div_interaction_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'div-interaction')
         self.assertEqual(len(cases), 9)
