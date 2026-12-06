@@ -267,6 +267,8 @@ fn main {
     run_window_focus(rows)
   } else if family == "window-paint" {
     run_window_paint(rows)
+  } else if family == "pending-input" {
+    run_pending_input(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {

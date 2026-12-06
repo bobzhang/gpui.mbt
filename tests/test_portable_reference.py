@@ -125,6 +125,21 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_pending_input_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'pending-input')
+        self.assertEqual(len(cases), 11)
+        self.assertEqual(
+            expected['test_pending_input_timeout_pauses_and_resumes']['remaining_after'], 300)
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('pending-input', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_printable_pending_input_replays_on_timeout':
+                                    {'before': {'length': 1, 'timeout': False},
+                                     'actions_before': [0, 0], 'text_before': '',
+                                     'after_pending': False, 'after_text': '',
+                                     'after_actions': [0, 0]}})
+        self.assertFalse(passed(mutated))
+
     def test_window_paint_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'window-paint')
         self.assertEqual(len(cases), 5)
