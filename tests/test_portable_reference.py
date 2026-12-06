@@ -125,6 +125,32 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_modifier_observation_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'modifier-observation')
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(
+            expected['test_standalone_modifier_dispatch']['unconsumed_observed'],
+            [{'keystroke': 'shift', 'action': 'TestAction', 'context': ['Terminal']}])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('modifier-observation', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_unbound_standalone_modifier_observation':
+                                    {'press_quiet': False, 'observed': []}})
+        self.assertFalse(passed(mutated))
+
+    def test_input_preference_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'input-preference')
+        self.assertEqual(len(cases), 3)
+        self.assertEqual(
+            expected['test_keystroke_input_preference']['rows'][0]['preference'],
+            'CharacterInput')
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('input-preference', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_keystroke_interceptors_can_consume_preferred_character_input':
+                                    {'intercepted': True, 'propagate': True, 'actions': 0}})
+        self.assertFalse(passed(mutated))
+
     def test_pending_input_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'pending-input')
         self.assertEqual(len(cases), 11)
