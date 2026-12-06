@@ -125,6 +125,18 @@ class ReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'provenance digest'):
                 replay.fixture(data, 'bounds-intersects')
 
+    def test_window_frame_observations_are_typed(self):
+        _, cases, expected = replay.fixture(replay.DATA, 'window-frame')
+        self.assertEqual(len(cases), 3)
+        self.assertEqual(
+            expected['inspector_only_tracks_its_open_window']['open_states'], [True, False])
+        passed = lambda actual: all(
+            row['match'] for row in replay.compare('window-frame', expected, actual))
+        self.assertTrue(passed(expected))
+        mutated = dict(expected, **{'test_window_opened_during_draw_defers_arena_clear':
+                                    {'opened': True, 'windows': 1, 'redraw_ok': True}})
+        self.assertFalse(passed(mutated))
+
     def test_anchored_position_observations_are_typed(self):
         _, cases, expected = replay.fixture(replay.DATA, 'anchored-position')
         self.assertEqual(len(cases), 4)

@@ -281,6 +281,8 @@ fn main {
     run_div_gestures(rows)
   } else if family == "anchored-position" {
     run_anchored_position(rows)
+  } else if family == "window-frame" {
+    run_window_frame(rows)
   } else {
     let results : Map[String, Json] = Map([])
     for row in rows {
