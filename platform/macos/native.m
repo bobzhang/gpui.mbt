@@ -26,6 +26,8 @@
 @property(strong) NSString *marked_text;
 @property NSUInteger last_modifiers;
 @property unsigned short last_key_code;
+@property(copy) NSString *last_chars;
+@property BOOL ime_keydown_handled;
 @property BOOL last_is_repeat;
 @property BOOL ime_in_keydown;
 @property int ime_keydown_outcome; // 0 none, 1 committed, 2 cancelled
@@ -215,10 +217,15 @@ static int modifiers(NSEvent *event) {
       (e.modifierFlags & NSEventModifierFlagCommand) == 0) {
     self.last_modifiers = e.modifierFlags;
     self.last_key_code = e.keyCode;
+    self.last_chars = e.charactersIgnoringModifiers ?: @"";
     self.last_is_repeat = e.isARepeat;
     self.ime_in_keydown = YES;
     self.ime_keydown_outcome = 0;
+    self.ime_keydown_handled = NO;
     [self interpretKeyEvents:@[e]];
+    /* The text system did nothing with the key: a Control chord it does
+     * not bind (such as ^Q) is the application's shortcut. */
+    if (!self.ime_keydown_handled) [self passControlChord];
     self.ime_in_keydown = NO;
     self.ime_keydown_outcome = 0;
     self.last_is_repeat = NO;
@@ -283,6 +290,7 @@ static int modifiers(NSEvent *event) {
 }
 - (void)setMarkedText:(id)string selectedRange:(NSRange)selectedRange
       replacementRange:(NSRange)replacementRange {
+  self.ime_keydown_handled = YES;
   (void)replacementRange;
   GPWindow *owner = self.owner;
   if (!owner || owner.closing || !owner.ime_enabled) return;
@@ -320,6 +328,7 @@ static int modifiers(NSEvent *event) {
   }
 }
 - (void)insertText:(id)string replacementRange:(NSRange)replacementRange {
+  self.ime_keydown_handled = YES;
   (void)replacementRange;
   GPWindow *owner = self.owner;
   if (!owner || owner.closing || !owner.ime_enabled) return;
@@ -328,11 +337,32 @@ static int modifiers(NSEvent *event) {
       : ([string isKindOfClass:NSAttributedString.class]
           ? [(NSAttributedString *)string string] : nil);
   if (!text) return;
+  /* A Control chord can come back as its control character (^Q as U+0011):
+   * that is no text to type, but the application's shortcut. */
+  if (self.ime_in_keydown && !self.marked && text.length == 1 &&
+      [text characterAtIndex:0] < 0x20 && [text characterAtIndex:0] != '\t' &&
+      [text characterAtIndex:0] != '\n' && [text characterAtIndex:0] != '\r' &&
+      (self.last_modifiers & NSEventModifierFlagControl)) {
+    [self passControlChord];
+    return;
+  }
   if (self.ime_in_keydown) self.ime_keydown_outcome = 1;
   [self resetImeState];
   emit_composition(owner, 2, text, 0);
 }
+/* Pass the key being interpreted on as a plain key press when it is a
+ * Control chord the text system declined, and no input method composes. */
+- (void)passControlChord {
+  GPWindow *owner = self.owner;
+  if (!owner || owner.closing || !self.ime_in_keydown || self.marked) return;
+  if ((self.last_modifiers & NSEventModifierFlagControl) == 0) return;
+  self.ime_keydown_handled = YES;
+  emit_key(owner, 10, modifier_bits(self.last_modifiers),
+           (int)self.last_key_code,
+           self.last_is_repeat ? 1 : 0, self.last_chars ?: @"");
+}
 - (void)doCommandBySelector:(SEL)selector {
+  self.ime_keydown_handled = YES;
   int code = -1;
   NSUInteger mods = self.last_modifiers;
   NSUInteger nav_mask = NSEventModifierFlagShift | NSEventModifierFlagOption |
@@ -444,8 +474,14 @@ static int modifiers(NSEvent *event) {
     mods |= NSEventModifierFlagShift;
   }
   GPWindow *owner = self.owner;
-  if (code < 0 || !owner || owner.closing) return;
+  if (!owner || owner.closing) return;
   int repeat = self.ime_in_keydown && self.last_is_repeat ? 1 : 0;
+  if (code < 0) {
+    /* A command the text system has no use for (noop: for an unbound
+     * chord): the key may be the application's shortcut. */
+    [self passControlChord];
+    return;
+  }
   /* A synthetic or fallback key path may deliver Enter/Escape as commands
    * without the input method committing first. Resolve marked text on the
    * initial press, and suppress auto-repeat resolution while held. */
