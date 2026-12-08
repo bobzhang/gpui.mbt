@@ -321,6 +321,7 @@ static int modifiers(NSEvent *event) {
 - (void)unmarkText {
   GPWindow *owner = self.owner;
   BOOL had_marked = self.marked;
+  if (had_marked) self.ime_keydown_handled = YES;
   [self resetImeState];
   if (had_marked && owner && !owner.closing && owner.ime_enabled) {
     if (self.ime_in_keydown) self.ime_keydown_outcome = 2;
@@ -339,10 +340,10 @@ static int modifiers(NSEvent *event) {
   if (!text) return;
   /* A Control chord can come back as its control character (^Q as U+0011):
    * that is no text to type, but the application's shortcut. */
+  unichar first = text.length == 1 ? [text characterAtIndex:0] : 0;
   if (self.ime_in_keydown && !self.marked && text.length == 1 &&
-      [text characterAtIndex:0] < 0x20 && [text characterAtIndex:0] != '\t' &&
-      [text characterAtIndex:0] != '\n' && [text characterAtIndex:0] != '\r' &&
-      (self.last_modifiers & NSEventModifierFlagControl)) {
+      (first < 0x20 || first == 0x7F) && first != '\t' && first != '\n' &&
+      first != '\r' && (self.last_modifiers & NSEventModifierFlagControl)) {
     [self passControlChord];
     return;
   }
@@ -356,6 +357,10 @@ static int modifiers(NSEvent *event) {
   GPWindow *owner = self.owner;
   if (!owner || owner.closing || !self.ime_in_keydown || self.marked) return;
   if ((self.last_modifiers & NSEventModifierFlagControl) == 0) return;
+  /* Not after an input method committed or cancelled for this key, and
+   * once per key. */
+  if (self.ime_keydown_outcome != 0) return;
+  self.ime_keydown_outcome = 3;
   self.ime_keydown_handled = YES;
   emit_key(owner, 10, modifier_bits(self.last_modifiers),
            (int)self.last_key_code,
